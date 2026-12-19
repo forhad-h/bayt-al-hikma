@@ -1,0 +1,38 @@
+# Publishes a version: push a tag `vX.Y.Z` matching package.json's version, and this
+# workflow runs the checks, packs the library and attaches the tarball to a GitHub
+# release. The platforms install that tarball by URL (see docs/reuse-guide.md).
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != v${version}"; exit 1; }
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:consumer
+      - run: pnpm pack
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" forhad-h-platform-common-*.tgz \
+            --title "${GITHUB_REF_NAME}" --generate-notes

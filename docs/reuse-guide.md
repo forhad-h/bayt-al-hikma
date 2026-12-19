@@ -1,0 +1,187 @@
+# Reuse guide
+
+Status: 2026-12-19, package version 0.1.0. Written after reading every platform's
+`main` and build roadmap on that date.
+
+The five platforms were started standalone, so each began to build the same
+foundations. This guide says what is shared now, how each platform takes it, and
+which plans in each roadmap should reuse instead of rebuild.
+
+## Rules for all five builds
+
+1. **Look here first.** Before a plan adds a general-purpose module (a feed
+   client, geometry, a wire format, an auth or classification helper, map
+   formatting), check this repo. If it is here, import it. If it would be useful
+   to a second platform, add it here first (one small PR with tests), then use it.
+2. **One wire format for positions.** Anything that moves tracks between
+   services or platforms uses position event v1
+   (`spec/position-event.v1.schema.json`). Keep app-specific database rows as
+   they are; map to and from the event at the edges.
+3. **One classification vocabulary.** Codes are `UNCLASSIFIED`, `CUI`,
+   `CONFIDENTIAL`, `SECRET`, `TOP_SECRET`; read old spellings through
+   `normalizeClassification` (or the aliases in `spec/classification-levels.json`).
+4. **Changes here are additive within a minor version.** A breaking change bumps
+   the major version and lists the migration in the release notes; platforms pin
+   an exact version and upgrade on their own schedule.
+
+## How to install
+
+TypeScript platforms depend on the release tarball by URL, pinned to a version:
+
+```jsonc
+// package.json
+"dependencies": {
+  "@forhad-h/platform-common": "https://github.com/forhad-h/platform-common/releases/download/v0.1.0/forhad-h-platform-common-0.1.0.tgz"
+}
+```
+
+This works the same with pnpm (al-Idrisi, Nizam) and npm (Ibn Majid), needs no
+build step at install, and ships compiled JavaScript with type declarations, so it
+works with NodeNext (al-Idrisi, Ibn Majid) and Bundler (Nizam) module resolution.
+The download needs no token while this repository is public.
+
+Go (Ibn al-Haytham) and Python (Ibn Sina) don't import the package. They copy or
+fetch the files in `spec/` at a pinned tag and validate against them.
+
+## What to use, per platform
+
+### al-Idrisi (idrisi-platform, pnpm, NodeNext)
+
+Now:
+
+- Replace `apps/worker/src/opensky/{client,state-vector,bbox}.ts` with
+  `@forhad-h/platform-common/opensky` and `/geo`. The shared client is the
+  al-Idrisi client (same `fetchStates` result union, same 401 retry), with
+  defaults for the URLs. Parse `OPENSKY_BBOX` with
+  `parseBBox(text, { order: "latlon" })` and pass `toOpenSkyBox(bbox)`.
+  `parseStates` now returns states, not observations: keep a small local
+  `toObservation(state, resolution)` (it can call `positionTime` and
+  `stateVectorRecord`). Note: the shared `toPositionEvent` drops a state with no
+  `time_position` unless `fallbackToLastContact: true`; al-Idrisi's current
+  rows use `last_contact`, so pass that option or decide to drop stale fixes.
+- Replace `packages/h3` with `@forhad-h/platform-common/h3` (same functions,
+  same names, plus `cellToParent`, `polygonToCells`, `polygonCovering`,
+  `latLngToCellBigInt`). Keep resolution 7 for `tracks.h3_cell`.
+- Change `Classification` in `packages/shared` to the shared codes (FOUO maps to CUI).
+
+Plans to change:
+
+- **Plan 05 (map):** take `format` (altitude, speed, heading, the altitude colour
+  ramp) and `geo.deadReckon` instead of writing new helpers. Ibn Majid's
+  `web/src/layers.ts` and `icons.ts` (deck.gl IconLayer, aircraft icons) are the
+  reference to copy; if both maps keep the same layer code, move it here as a
+  `map` entry point.
+- **Plan 08 (WebSocket fan-out):** publish position event v1 on the stream, so
+  Nizam (Plan 07) can consume al-Idrisi without an adapter.
+- **Plans 09-10 (AISStream, FIRMS, USGS):** build the AISStream and USGS parsers
+  here (`/aisstream`, `/usgs` entry points), not in `apps/worker`; Nizam Plan 06
+  needs the same two feeds.
+- **Plan 11 (geofences):** use `h3.polygonCovering` for the `h3_covering` column
+  and `geo.pointInPolygon` for an in-process check; put the evaluator here so Ibn
+  Majid Plan 09 and Nizam Plan 08 reuse it.
+- **Plan 13 (playback):** `geo.interpolate` and `geo.deadReckon` exist.
+- **Plan 16 (auth, Cerbos, audit, classification):** Nizam already runs Keycloak
+  and Cerbos; follow its realm and policy layout instead of Auth.js, use
+  `classification` for redaction, and build the hash-chained audit log here so
+  Nizam Plan 15 shares it.
+- **Plans 06-07 (telemetry):** build `packages/telemetry` as this repo's
+  `/telemetry` entry point and the Collector config as a reusable compose file;
+  Ibn Majid 14, Nizam 18 and Ibn al-Haytham 14 plan the same stack.
+- **Plan 15 (natural-language query):** Ibn Sina Phase 2 plans the same; agree on
+  one query API before either builds.
+
+### Ibn Majid (majid-platform, npm, NodeNext with tsx)
+
+Now:
+
+- Replace `services/opensky-adapter/src/{client,opensky}.ts` with
+  `@forhad-h/platform-common/opensky`: `OpenSkyClient.fetchStatesOrThrow`
+  (throws `OpenSkyRateLimitedError` with `retryAfterSeconds`),
+  `statesToPositionEvents(resp, { altitude: "geo" })` (keeps Ibn Majid's current
+  altitude choice), `creditsPerRequest`, `effectivePollIntervalMs`,
+  `ReplaySource` (load the fixture with `readFile` and pass it in), and
+  `nextPollDelayMs` in the poller.
+- Replace `packages/geo` (`bbox.ts`, `h3CellBigInt`) with `/geo` and `/h3`:
+  `safeParseBBox` (GeoJSON order is the default), `splitAntimeridian`,
+  `bboxContains(bbox, { lat, lon })` (argument is now an object),
+  `enclosingCircle`, `haversineM(a, b)` (objects), and
+  `latLngToCellBigInt(lat, lon, 8)`. Pass resolution 8 explicitly: the shared
+  default is 7.
+- Make `packages/contracts` re-export `/contracts` (`PositionEvent` is
+  `TelemetryEvent` v1, field for field). Keep the Kafka topic names local.
+- `web/src/format.ts` and `motion.ts` can import `/format` and `geo.deadReckon`.
+
+Plans to change:
+
+- **Plan 04 (geospatial query API):** use `/h3` for k-ring and `/geo` for radius.
+- **Plan 05 (Protobuf):** generate `telemetry.proto` v2 from this repo's schema
+  and keep both here, so every platform reads the same contract.
+- **Plan 09 (geofences):** reuse the evaluator built for al-Idrisi Plan 11.
+- **Plan 14 (observability):** reuse the shared telemetry package and stack.
+
+### Nizam al-Mulk (nizam-platform, pnpm, Bundler)
+
+Now:
+
+- Make `packages/feeds/src/opensky.ts` a thin `TrackSource` over the shared
+  `OpenSkyClient.fetchStatesOrThrow(toOpenSkyBox(bbox), { signal })` with
+  credentials; keep the `Track` mapping local or map from `parseStates`. The
+  poller's `nextDelay` can call `nextPollDelayMs`.
+- Nizam's `BBox` is `{minLat, minLon, maxLat, maxLon}` (same fields as the shared
+  one, different text order). Switch `@nizam/core` to the shared `BBox` and
+  `parseBBox(text, { order: "latlon" })` so `OPENSKY_BBOX` keeps working.
+- `apps/web/src/lib/aircraft.ts`: use `format` (`altitudeColorExpression()` is
+  the same ramp as a MapLibre expression).
+- `packages/core/src/access.ts`: use the shared classification codes (Nizam's
+  already match, except `CUI` exists between UNCLASSIFIED and CONFIDENTIAL) and
+  `canRead` for the clearance check.
+
+Plans to change:
+
+- **Plan 06 (classification, track store, AIS, USGS):** take labels and
+  aggregation from `/classification`; take AISStream and USGS parsers from this
+  repo (built once, with al-Idrisi Plans 09-10).
+- **Plan 07 (al-Idrisi integration):** `IdrisiSource` reads position event v1.
+- **Plan 08 (geofences):** reuse the shared evaluator.
+- **Plan 12 (situation reports) and 16 (AI-drafted AAR):** call Ibn Sina's
+  briefing API (`POST /api/briefings`) instead of building report generation.
+- **Plan 15 (audit log):** shared with al-Idrisi Plan 16.
+- **Plan 18 (observability):** shared telemetry stack.
+
+### Ibn al-Haytham (haytham-platform, Go service, Next.js web)
+
+The Go service can't import TypeScript. Reuse is by contract and by stack:
+
+- **Plan 14 (platform observability):** use the shared OTel Collector and
+  dashboards stack once al-Idrisi Plans 06-07 put it here, instead of a separate
+  Prometheus/Grafana setup.
+- **Plan 18 (range telemetry pipeline):** if range events ever carry a position,
+  publish position event v1; validate in Go against
+  `spec/position-event.v1.schema.json` (for example with
+  `github.com/santhosh-tekuri/jsonschema`).
+- **Identity:** Ibn al-Haytham and Nizam both run Keycloak with realm roles.
+  Keep the same claim names (`realm_access.roles`, an audience mapper per
+  service) so one realm can serve both later.
+
+### Ibn Sina (ibn-sina-platform, Python)
+
+- Read `spec/classification-levels.json` in
+  `briefing/classification.py` instead of the hard-coded table (the levels,
+  banners, portion marks and colours are the same; `TOP SECRET` is now the code
+  `TOP_SECRET`, and `normalize` should accept both).
+- **Phase 2 (NL-to-query + upstream integration):** read upstream tracks as
+  position event v1, validated with `jsonschema` against the spec file.
+- **Phase 3 (entity resolution):** Nizam Plan 10 plans an entity graph too; build
+  it once, in Ibn Sina, and let Nizam query it.
+- Ibn Sina's briefing service is the one report generator: Nizam Plans 12 and 16
+  call it.
+
+## Next shared pieces (in order of when a build needs them)
+
+| Piece                                                   | First needed by       | Also used by                              |
+| ------------------------------------------------------- | --------------------- | ----------------------------------------- |
+| deck.gl aircraft layer and icons (`/map`)               | al-Idrisi Plan 05     | Ibn Majid web, Nizam Plan 17              |
+| Telemetry bootstrap (`/telemetry`) and Collector stack  | al-Idrisi Plans 06-07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
+| AISStream and USGS feed parsers (`/aisstream`, `/usgs`) | al-Idrisi Plans 09-10 | Nizam Plan 06                             |
+| Geofence evaluator (H3 prefilter + exact test)          | al-Idrisi Plan 11     | Ibn Majid 09, Nizam 08                    |
+| Hash-chained audit log                                  | al-Idrisi Plan 16     | Nizam Plan 15                             |

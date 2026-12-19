@@ -1,0 +1,70 @@
+{
+  "name": "@forhad-h/platform-common",
+  "version": "0.1.0",
+  "description": "Shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/forhad-h/platform-common.git"
+  },
+  "files": [
+    "dist",
+    "spec",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "exports": {
+    "./geo": {
+      "types": "./dist/geo/index.d.ts",
+      "default": "./dist/geo/index.js"
+    },
+    "./h3": {
+      "types": "./dist/h3/index.d.ts",
+      "default": "./dist/h3/index.js"
+    },
+    "./opensky": {
+      "types": "./dist/opensky/index.d.ts",
+      "default": "./dist/opensky/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "default": "./dist/contracts/index.js"
+    },
+    "./classification": {
+      "types": "./dist/classification/index.d.ts",
+      "default": "./dist/classification/index.js"
+    },
+    "./format": {
+      "types": "./dist/format/index.d.ts",
+      "default": "./dist/format/index.js"
+    },
+    "./spec/*": "./spec/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:consumer": "node scripts/consumer-smoke.mjs",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "h3-js": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
