@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
 
-const packDir = mkdtempSync(join(tmpdir(), "platform-common-pack-"));
+const packDir = mkdtempSync(join(tmpdir(), "bayt-al-hikma-pack-"));
 run("pnpm", ["pack", "--pack-destination", packDir], root);
 const tarball = join(
   packDir,
@@ -18,12 +18,12 @@ const tarball = join(
 );
 
 const source = `
-import { parseBBox, toOpenSkyBox, deadReckon } from "@forhad-h/platform-common/geo";
-import { latLngToCellBigInt, polygonCovering } from "@forhad-h/platform-common/h3";
-import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "@forhad-h/platform-common/opensky";
-import { parsePositionEvent, type PositionEvent } from "@forhad-h/platform-common/contracts";
-import { canRead, highestClassification } from "@forhad-h/platform-common/classification";
-import { formatAltitude } from "@forhad-h/platform-common/format";
+import { parseBBox, toOpenSkyBox, deadReckon } from "bayt-al-hikma/geo";
+import { latLngToCellBigInt, polygonCovering } from "bayt-al-hikma/h3";
+import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-al-hikma/opensky";
+import { parsePositionEvent, type PositionEvent } from "bayt-al-hikma/contracts";
+import { canRead, highestClassification } from "bayt-al-hikma/classification";
+import { formatAltitude } from "bayt-al-hikma/format";
 
 const box = toOpenSkyBox(parseBBox("-74.3,40.4,-73.6,41"));
 const client = new OpenSkyClient();

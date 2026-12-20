@@ -31,7 +31,7 @@ TypeScript platforms depend on the release tarball by URL, pinned to a version:
 ```jsonc
 // package.json
 "dependencies": {
-  "@forhad-h/platform-common": "https://github.com/forhad-h/platform-common/releases/download/v0.1.0/forhad-h-platform-common-0.1.0.tgz"
+  "bayt-al-hikma": "https://github.com/forhad-h/bayt-al-hikma/releases/download/v0.1.0/bayt-al-hikma-0.1.0.tgz"
 }
 ```
 
@@ -50,7 +50,7 @@ fetch the files in `spec/` at a pinned tag and validate against them.
 Now:
 
 - Replace `apps/worker/src/opensky/{client,state-vector,bbox}.ts` with
-  `@forhad-h/platform-common/opensky` and `/geo`. The shared client is the
+  `bayt-al-hikma/opensky` and `/geo`. The shared client is the
   al-Idrisi client (same `fetchStates` result union, same 401 retry), with
   defaults for the URLs. Parse `OPENSKY_BBOX` with
   `parseBBox(text, { order: "latlon" })` and pass `toOpenSkyBox(bbox)`.
@@ -59,7 +59,7 @@ Now:
   `stateVectorRecord`). Note: the shared `toPositionEvent` drops a state with no
   `time_position` unless `fallbackToLastContact: true`; al-Idrisi's current
   rows use `last_contact`, so pass that option or decide to drop stale fixes.
-- Replace `packages/h3` with `@forhad-h/platform-common/h3` (same functions,
+- Replace `packages/h3` with `bayt-al-hikma/h3` (same functions,
   same names, plus `cellToParent`, `polygonToCells`, `polygonCovering`,
   `latLngToCellBigInt`). Keep resolution 7 for `tracks.h3_cell`.
 - Change `Classification` in `packages/shared` to the shared codes (FOUO maps to CUI).
@@ -95,7 +95,7 @@ Plans to change:
 Now:
 
 - Replace `services/opensky-adapter/src/{client,opensky}.ts` with
-  `@forhad-h/platform-common/opensky`: `OpenSkyClient.fetchStatesOrThrow`
+  `bayt-al-hikma/opensky`: `OpenSkyClient.fetchStatesOrThrow`
   (throws `OpenSkyRateLimitedError` with `retryAfterSeconds`),
   `statesToPositionEvents(resp, { altitude: "geo" })` (keeps Ibn Majid's current
   altitude choice), `creditsPerRequest`, `effectivePollIntervalMs`,

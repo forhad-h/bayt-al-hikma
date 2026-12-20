@@ -1,7 +1,7 @@
 {
-  "name": "@forhad-h/platform-common",
+  "name": "bayt-al-hikma",
   "version": "0.1.0",
-  "description": "Shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
+  "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/forhad-h/platform-common.git"
+    "url": "git+https://github.com/forhad-h/bayt-al-hikma.git"
   },
   "files": [
     "dist",

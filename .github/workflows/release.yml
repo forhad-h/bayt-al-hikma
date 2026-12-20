@@ -34,5 +34,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" forhad-h-platform-common-*.tgz \
+          gh release create "${GITHUB_REF_NAME}" bayt-al-hikma-*.tgz \
             --title "${GITHUB_REF_NAME}" --generate-notes

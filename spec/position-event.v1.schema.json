@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/forhad-h/platform-common/spec/position-event.v1.schema.json",
+  "$id": "https://github.com/forhad-h/bayt-al-hikma/spec/position-event.v1.schema.json",
   "title": "Position event v1",
   "description": "One position fix for one tracked asset, as it travels between the platforms (Ibn Majid telemetry event v1). The asset is identified by (source, external_id).",
   "type": "object",
