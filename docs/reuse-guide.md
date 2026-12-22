@@ -1,7 +1,8 @@
 # Reuse guide
 
-Status: 2026-12-19, package version 0.1.0. Written after reading every platform's
-`main` and build roadmap on that date.
+Status: 2026-12-22, package version 0.2.0 (0.2.0 adds position event v2 in
+Protobuf and the schema registry client; nothing in 0.1.0 changed). First written on 2026-12-19 after reading every
+platform's `main` and build roadmap on that date.
 
 The five platforms were started standalone, so each began to build the same
 foundations. This guide says what is shared now, how each platform takes it, and
@@ -16,7 +17,12 @@ which plans in each roadmap should reuse instead of rebuild.
 2. **One wire format for positions.** Anything that moves tracks between
    services or platforms uses position event v1
    (`spec/position-event.v1.schema.json`). Keep app-specific database rows as
-   they are; map to and from the event at the edges.
+   they are; map to and from the event at the edges. On Kafka/Redpanda, the
+   compact encoding is position event v2 (`spec/position-event.v2.proto`, the
+   same fields in Protobuf): register it under `<topic>-value` with BACKWARD
+   compatibility and frame messages in the registry wire format, both with
+   `bayt-al-hikma/schema-registry`. Consumers that may see either encoding
+   check `isFramed(bytes)`: framed bytes are v2, anything else is v1 JSON.
 3. **One classification vocabulary.** Codes are `UNCLASSIFIED`, `CUI`,
    `CONFIDENTIAL`, `SECRET`, `TOP_SECRET`; read old spellings through
    `normalizeClassification` (or the aliases in `spec/classification-levels.json`).
@@ -31,7 +37,7 @@ TypeScript platforms depend on the release tarball by URL, pinned to a version:
 ```jsonc
 // package.json
 "dependencies": {
-  "bayt-al-hikma": "https://github.com/forhad-h/bayt-al-hikma/releases/download/v0.1.0/bayt-al-hikma-0.1.0.tgz"
+  "bayt-al-hikma": "https://github.com/forhad-h/bayt-al-hikma/releases/download/v0.2.0/bayt-al-hikma-0.2.0.tgz"
 }
 ```
 
@@ -114,8 +120,9 @@ Now:
 Plans to change:
 
 - **Plan 04 (geospatial query API):** use `/h3` for k-ring and `/geo` for radius.
-- **Plan 05 (Protobuf):** generate `telemetry.proto` v2 from this repo's schema
-  and keep both here, so every platform reads the same contract.
+- **Plan 05 (Protobuf):** done in 0.2.0: `encodePositionEventV2` /
+  `decodePositionEventV2` in `/contracts` and the registry client and framing in
+  `/schema-registry`. Keep topic names and the producer wiring local.
 - **Plan 09 (geofences):** reuse the evaluator built for al-Idrisi Plan 11.
 - **Plan 14 (observability):** reuse the shared telemetry package and stack.
 
