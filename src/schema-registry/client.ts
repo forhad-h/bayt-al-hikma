@@ -1,0 +1,191 @@
+/**
+ * A small client for the Confluent schema registry REST API, which Redpanda,
+ * Confluent and Apicurio (in compatibility mode) all serve. It covers what a
+ * service needs at startup and what CI needs to guard a contract: register,
+ * check compatibility, set a subject's compatibility level, fetch by id.
+ * Uses the global `fetch`; no dependencies.
+ */
+export type SchemaType = "PROTOBUF" | "AVRO" | "JSON";
+
+export type CompatibilityLevel =
+  | "NONE"
+  | "BACKWARD"
+  | "BACKWARD_TRANSITIVE"
+  | "FORWARD"
+  | "FORWARD_TRANSITIVE"
+  | "FULL"
+  | "FULL_TRANSITIVE";
+
+export interface SchemaReference {
+  readonly name: string;
+  readonly subject: string;
+  readonly version: number;
+}
+
+export interface SchemaInput {
+  readonly schema: string;
+  readonly schemaType?: SchemaType;
+  readonly references?: readonly SchemaReference[];
+}
+
+export interface CompatibilityResult {
+  readonly compatible: boolean;
+  /** The registry's reasons, when it gives them (Redpanda and Confluent with `verbose=true`). */
+  readonly messages: readonly string[];
+}
+
+export class SchemaRegistryError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** The registry's own error code, e.g. 409 for an incompatible schema, 40401 for a missing subject. */
+    readonly errorCode?: number,
+  ) {
+    super(message);
+    this.name = "SchemaRegistryError";
+  }
+}
+
+export interface SchemaRegistryClientOptions {
+  /** Base URL, e.g. `http://localhost:18081`. */
+  readonly url: string;
+  readonly username?: string;
+  readonly password?: string;
+  readonly timeoutMs?: number;
+  readonly fetch?: typeof fetch;
+}
+
+const CONTENT_TYPE = "application/vnd.schemaregistry.v1+json";
+
+/** The default subject for a topic's message values (TopicNameStrategy). */
+export const valueSubject = (topic: string): string => `${topic}-value`;
+
+export class SchemaRegistryClient {
+  readonly url: string;
+  private readonly headers: Record<string, string>;
+  private readonly timeoutMs: number;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(opts: SchemaRegistryClientOptions) {
+    this.url = opts.url.replace(/\/+$/, "");
+    this.timeoutMs = opts.timeoutMs ?? 10_000;
+    this.fetchImpl = opts.fetch ?? fetch;
+    this.headers = { Accept: CONTENT_TYPE, "Content-Type": CONTENT_TYPE };
+    if (opts.username !== undefined) {
+      const token = btoa(`${opts.username}:${opts.password ?? ""}`);
+      this.headers.Authorization = `Basic ${token}`;
+    }
+  }
+
+  /** Registers a schema under a subject (or finds the identical one) and returns its global id. */
+  async register(subject: string, input: SchemaInput): Promise<number> {
+    const body = await this.request<{ id: number }>(
+      "POST",
+      `/subjects/${enc(subject)}/versions`,
+      toBody(input),
+    );
+    return body.id;
+  }
+
+  /**
+   * Checks a schema against a subject's latest version under the subject's
+   * compatibility level. A subject with no versions yet is compatible.
+   */
+  async checkCompatibility(
+    subject: string,
+    input: SchemaInput,
+    version: number | "latest" = "latest",
+  ): Promise<CompatibilityResult> {
+    try {
+      const body = await this.request<{ is_compatible: boolean; messages?: string[] }>(
+        "POST",
+        `/compatibility/subjects/${enc(subject)}/versions/${version}?verbose=true`,
+        toBody(input),
+      );
+      return { compatible: body.is_compatible, messages: body.messages ?? [] };
+    } catch (error) {
+      if (error instanceof SchemaRegistryError && error.status === 404)
+        return { compatible: true, messages: [] };
+      throw error;
+    }
+  }
+
+  /** Sets the compatibility level of one subject. */
+  async setCompatibility(subject: string, level: CompatibilityLevel): Promise<void> {
+    await this.request("PUT", `/config/${enc(subject)}`, { compatibility: level });
+  }
+
+  /** The compatibility level in force for a subject (its own, else the global default). */
+  async getCompatibility(subject: string): Promise<CompatibilityLevel> {
+    try {
+      const body = await this.request<{ compatibilityLevel: CompatibilityLevel }>(
+        "GET",
+        `/config/${enc(subject)}?defaultToGlobal=true`,
+      );
+      return body.compatibilityLevel;
+    } catch (error) {
+      if (!(error instanceof SchemaRegistryError) || error.status !== 404) throw error;
+      const body = await this.request<{ compatibilityLevel: CompatibilityLevel }>("GET", "/config");
+      return body.compatibilityLevel;
+    }
+  }
+
+  /** Fetches a schema by its global id. */
+  async getSchemaById(id: number): Promise<SchemaInput> {
+    const body = await this.request<{
+      schema: string;
+      schemaType?: SchemaType;
+      references?: SchemaReference[];
+    }>("GET", `/schemas/ids/${id}`);
+    return {
+      schema: body.schema,
+      schemaType: body.schemaType ?? "AVRO",
+      references: body.references ?? [],
+    };
+  }
+
+  /** Lists the version numbers registered under a subject (empty when there are none). */
+  async listVersions(subject: string): Promise<number[]> {
+    try {
+      return await this.request<number[]>("GET", `/subjects/${enc(subject)}/versions`);
+    } catch (error) {
+      if (error instanceof SchemaRegistryError && error.status === 404) return [];
+      throw error;
+    }
+  }
+
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const res = await this.fetchImpl(`${this.url}${path}`, {
+      method,
+      headers: this.headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+    const text = await res.text();
+    let json: unknown;
+    try {
+      json = text ? JSON.parse(text) : undefined;
+    } catch {
+      json = undefined;
+    }
+    if (!res.ok) {
+      const e = (json ?? {}) as { error_code?: number; message?: string };
+      throw new SchemaRegistryError(
+        `${method} ${path}: ${res.status} ${e.message ?? (text.slice(0, 200) || res.statusText)}`,
+        res.status,
+        e.error_code,
+      );
+    }
+    return json as T;
+  }
+}
+
+const enc = encodeURIComponent;
+
+function toBody(input: SchemaInput): Record<string, unknown> {
+  const body: Record<string, unknown> = { schema: input.schema };
+  // The registry treats a missing schemaType as AVRO.
+  if (input.schemaType && input.schemaType !== "AVRO") body.schemaType = input.schemaType;
+  if (input.references && input.references.length > 0) body.references = input.references;
+  return body;
+}

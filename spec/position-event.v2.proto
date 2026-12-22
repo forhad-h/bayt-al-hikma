@@ -1,0 +1,48 @@
+// Position event v2: the Protobuf encoding of position event v1
+// (position-event.v1.schema.json). Same fields and meaning; v2 is smaller and
+// typed on the wire. On Kafka/Redpanda it is framed in the Confluent wire format
+// (magic byte 0, schema id, message index) and registered under the topic's
+// `<topic>-value` subject with BACKWARD compatibility.
+//
+// Evolution rules (the registry enforces most of them):
+// - never change a field's number or type, never reuse a removed number;
+// - add fields as `optional` with a new number;
+// - add enum values at the end; 0 stays UNSPECIFIED.
+syntax = "proto3";
+
+package bayt.position.v2;
+
+enum AssetType {
+  ASSET_TYPE_UNSPECIFIED = 0;
+  ASSET_TYPE_VEHICLE = 1;
+  ASSET_TYPE_AIRCRAFT = 2;
+  ASSET_TYPE_VESSEL = 3;
+  ASSET_TYPE_PERSON = 4;
+  ASSET_TYPE_OTHER = 5;
+}
+
+message PositionEvent {
+  // Unique per fix; used for tracing and de-duplication.
+  string event_id = 1;
+  // Ingestion channel, a lowercase slug: opensky, aisstream, fleet-mqtt, sim.
+  string source = 2;
+  // The source's own id: ICAO24, MMSI, IMEI, plate.
+  string external_id = 3;
+  AssetType asset_type = 4;
+  optional string callsign = 5;
+  // Time of the fix (not of ingestion), milliseconds since the Unix epoch (UTC).
+  int64 ts_unix_ms = 6;
+  double lat = 7;
+  double lon = 8;
+  optional double speed_mps = 9;
+  // Degrees clockwise from true north, 0..360.
+  optional double heading_deg = 10;
+  // Metres above mean sea level when known.
+  optional double altitude_m = 11;
+  optional double accuracy_m = 12;
+  optional double battery_pct = 13;
+  // Signature from the edge device.
+  optional string signature = 14;
+  // Slow-changing asset attributes as a JSON object (v1's asset_metadata).
+  optional string asset_metadata_json = 15;
+}
