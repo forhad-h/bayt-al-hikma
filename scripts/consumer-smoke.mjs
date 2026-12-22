@@ -21,7 +21,8 @@ const source = `
 import { parseBBox, toOpenSkyBox, deadReckon } from "bayt-al-hikma/geo";
 import { latLngToCellBigInt, polygonCovering } from "bayt-al-hikma/h3";
 import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-al-hikma/opensky";
-import { parsePositionEvent, type PositionEvent } from "bayt-al-hikma/contracts";
+import { parsePositionEvent, encodePositionEventV2, decodePositionEventV2, POSITION_EVENT_V2_PROTO, type PositionEvent } from "bayt-al-hikma/contracts";
+import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } from "bayt-al-hikma/schema-registry";
 import { canRead, highestClassification } from "bayt-al-hikma/classification";
 import { formatAltitude } from "bayt-al-hikma/format";
 
@@ -39,6 +40,26 @@ const out = [
   formatAltitude(1000),
   deadReckon({ lat: 0, lon: 0, speedMps: 1, headingDeg: 90 }, 10).lon,
   events.length,
+  decodePositionEventV2(
+    unframeProtobuf(
+      frameProtobuf(
+        1,
+        encodePositionEventV2({
+          schema_version: 1,
+          event_id: "e",
+          source: "sim",
+          external_id: "x",
+          asset_type: "vehicle",
+          ts: "2026-01-01T00:00:00.000Z",
+          lat: 1,
+          lon: 2,
+        }),
+      ),
+    ).payload,
+  ).ok,
+  POSITION_EVENT_V2_PROTO.length > 0,
+  new SchemaRegistryClient({ url: "http://localhost:8081" }).url,
+  valueSubject("telemetry.raw"),
 ];
 console.log(JSON.stringify(out));
 `;
