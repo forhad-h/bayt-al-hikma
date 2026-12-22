@@ -1,38 +1,54 @@
-# Publishes a version: push a tag `vX.Y.Z` matching package.json's version, and this
-# workflow runs the checks, packs the library and attaches the tarball to a GitHub
-# release. The platforms install that tarball by URL (see docs/reuse-guide.md).
+# Publishes a version. When main gets a package.json version that has no GitHub
+# release yet, this workflow runs the checks, packs the library, creates the tag
+# `vX.Y.Z` and attaches the tarball to a release. The platforms install that
+# tarball by URL (see docs/reuse-guide.md). To release, bump `version` and merge.
 name: Release
 
 on:
   push:
-    tags: ["v*.*.*"]
+    branches: [main]
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - name: Is this version released yet?
+        id: version
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          echo "tag=${version}" >> "$GITHUB_OUTPUT"
+          if gh release view "${version}" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "${version} is already released"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.version.outputs.new == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Tag matches package.json
+      - if: steps.version.outputs.new == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.version.outputs.new == 'true'
+        run: pnpm typecheck && pnpm test && pnpm test:consumer
+      - if: steps.version.outputs.new == 'true'
+        run: pnpm pack
+      - if: steps.version.outputs.new == 'true'
+        name: Create the tag and release
         run: |
-          version="$(node -p "require('./package.json').version")"
-          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != v${version}"; exit 1; }
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm test:consumer
-      - run: pnpm pack
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "${GITHUB_REF_NAME}" bayt-al-hikma-*.tgz \
-            --title "${GITHUB_REF_NAME}" --generate-notes
+          gh release create "${{ steps.version.outputs.tag }}" bayt-al-hikma-*.tgz \
+            --target "${GITHUB_SHA}" --title "${{ steps.version.outputs.tag }}" --generate-notes

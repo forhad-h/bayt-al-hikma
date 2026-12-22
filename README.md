@@ -37,6 +37,6 @@ pnpm test:consumer   # packs, installs into NodeNext and Bundler projects, impor
 
 ## Release
 
-Bump `version` in `package.json`, merge, then push a tag `vX.Y.Z`. The release
-workflow runs the checks and attaches `bayt-al-hikma-X.Y.Z.tgz` to a
-GitHub release, which the platforms install by URL.
+Bump `version` in `package.json` and merge to `main`. The release workflow sees a
+version with no release yet, runs the checks, creates the tag `vX.Y.Z` and attaches
+`bayt-al-hikma-X.Y.Z.tgz` to a GitHub release, which the platforms install by URL.
