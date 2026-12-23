@@ -1,10 +1,9 @@
 {
   "name": "bayt-al-hikma",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
-  "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -52,6 +51,14 @@
       "types": "./dist/format/index.d.ts",
       "default": "./dist/format/index.js"
     },
+    "./telemetry": {
+      "types": "./dist/telemetry/index.d.ts",
+      "default": "./dist/telemetry/index.js"
+    },
+    "./telemetry-node": {
+      "types": "./dist/telemetry/node.d.ts",
+      "default": "./dist/telemetry/node.js"
+    },
     "./schema-registry": {
       "types": "./dist/schema-registry/index.d.ts",
       "default": "./dist/schema-registry/index.js"
@@ -59,6 +66,54 @@
     "./spec/*": "./spec/*",
     "./package.json": "./package.json"
   },
+  "dependencies": {
+    "@opentelemetry/api": "~1.10.0",
+    "h3-js": "^4.5.0",
+    "protobufjs": "^7.6.6"
+  },
+  "peerDependencies": {
+    "@opentelemetry/context-async-hooks": "3.2.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
+    "@opentelemetry/resources": "3.2.0",
+    "@opentelemetry/sdk-metrics": "3.2.0",
+    "@opentelemetry/sdk-trace": "3.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@opentelemetry/context-async-hooks": {
+      "optional": true
+    },
+    "@opentelemetry/exporter-metrics-otlp-http": {
+      "optional": true
+    },
+    "@opentelemetry/exporter-trace-otlp-http": {
+      "optional": true
+    },
+    "@opentelemetry/resources": {
+      "optional": true
+    },
+    "@opentelemetry/sdk-metrics": {
+      "optional": true
+    },
+    "@opentelemetry/sdk-trace": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@opentelemetry/context-async-hooks": "3.2.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
+    "@opentelemetry/resources": "3.2.0",
+    "@opentelemetry/sdk-metrics": "3.2.0",
+    "@opentelemetry/sdk-trace": "3.2.0",
+    "@types/node": "^22.19.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
@@ -67,17 +122,5 @@
     "test": "vitest run",
     "test:consumer": "node scripts/consumer-smoke.mjs",
     "prepack": "pnpm build"
-  },
-  "dependencies": {
-    "h3-js": "^4.5.0",
-    "protobufjs": "^7.6.6"
-  },
-  "devDependencies": {
-    "@types/node": "^22.19.0",
-    "ajv": "^8.17.1",
-    "ajv-formats": "^3.0.1",
-    "prettier": "^3.10.3",
-    "typescript": "~5.9.3",
-    "vitest": "^5.1.2"
   }
 }
