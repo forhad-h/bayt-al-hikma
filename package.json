@@ -1,6 +1,6 @@
 {
   "name": "bayt-al-hikma",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
@@ -27,6 +27,10 @@
     "./h3": {
       "types": "./dist/h3/index.d.ts",
       "default": "./dist/h3/index.js"
+    },
+    "./geofence": {
+      "types": "./dist/geofence/index.d.ts",
+      "default": "./dist/geofence/index.js"
     },
     "./opensky": {
       "types": "./dist/opensky/index.d.ts",

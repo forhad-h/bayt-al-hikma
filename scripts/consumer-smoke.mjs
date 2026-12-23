@@ -20,6 +20,7 @@ const tarball = join(
 const source = `
 import { parseBBox, toOpenSkyBox, deadReckon } from "bayt-al-hikma/geo";
 import { latLngToCellBigInt, polygonCovering } from "bayt-al-hikma/h3";
+import { GeofenceIndex, coveringFor } from "bayt-al-hikma/geofence";
 import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-al-hikma/opensky";
 import { parsePositionEvent, encodePositionEventV2, decodePositionEventV2, POSITION_EVENT_V2_PROTO, type PositionEvent } from "bayt-al-hikma/contracts";
 import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } from "bayt-al-hikma/schema-registry";
@@ -34,6 +35,13 @@ const out = [
   creditsPerRequest(box),
   latLngToCellBigInt(40.7, -74, 8).toString(16),
   polygonCovering({ type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] }, 5).length,
+  new GeofenceIndex([
+    {
+      id: "g",
+      polygon: { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] },
+      covering: coveringFor({ type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] }),
+    },
+  ]).containing({ lat: 0.5, lon: 0.5 }).length,
   parsePositionEvent({}).ok,
   canRead("SECRET", "C"),
   highestClassification(["U", "S"]),
