@@ -22,7 +22,7 @@ import { parseBBox, toOpenSkyBox, deadReckon } from "bayt-al-hikma/geo";
 import { latLngToCellBigInt, polygonCovering } from "bayt-al-hikma/h3";
 import { GeofenceIndex, coveringFor } from "bayt-al-hikma/geofence";
 import { parseUsgsFeed, USGS_FEEDS } from "bayt-al-hikma/usgs";
-import { telemetrySettingsFromEnv, withSpan, getTracer } from "bayt-al-hikma/telemetry";
+import { telemetrySettingsFromEnv, withSpan, getTracer, injectTraceContext, extractTraceContext } from "bayt-al-hikma/telemetry";
 import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-al-hikma/opensky";
 import { parsePositionEvent, encodePositionEventV2, decodePositionEventV2, POSITION_EVENT_V2_PROTO, type PositionEvent } from "bayt-al-hikma/contracts";
 import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } from "bayt-al-hikma/schema-registry";
@@ -42,6 +42,7 @@ const out = [
   SIGNATURE_PREFIX,
   new OutboxRelay(noStore, noSink).stats.published,
   new LamportClock().tick(),
+  typeof injectTraceContext === "function" && typeof extractTraceContext({}) === "object",
   stableJson({ b: 1, a: 2 }),
   encodeMarker({ ids: ["1", "2"], at: "x" }),
   canonicalPositionBytes({ schema_version: 1, event_id: "e", source: "sim", external_id: "x", asset_type: "vehicle", ts: "2026-01-01T00:00:00Z", lat: 1, lon: 2 }).length,

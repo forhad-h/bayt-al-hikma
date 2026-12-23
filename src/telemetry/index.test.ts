@@ -161,3 +161,35 @@ describe("lazy instruments", () => {
     }
   });
 });
+
+describe("trace context propagation", () => {
+  it("round-trips a span context through headers and refuses bad ones", async () => {
+    const { context: ctxApi, trace: traceApi, ROOT_CONTEXT } = await import("@opentelemetry/api");
+    const { extractTraceContext, injectTraceContext } = await import("./index.js");
+    const sc = {
+      traceId: "0af7651916cd43dd8448eb211c80319c",
+      spanId: "b7ad6b7169203331",
+      traceFlags: 1,
+    };
+    const headers: Record<string, string> = {};
+    injectTraceContext(headers, traceApi.setSpanContext(ROOT_CONTEXT, sc));
+    expect(headers.traceparent).toBe("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01");
+
+    const back = traceApi.getSpanContext(
+      extractTraceContext({ traceparent: Buffer.from(headers.traceparent!) }, ROOT_CONTEXT),
+    );
+    expect(back).toMatchObject({ ...sc, isRemote: true });
+
+    for (const bad of [
+      "",
+      "garbage",
+      "00-" + "0".repeat(32) + "-b7ad6b7169203331-01",
+      "01-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
+    ]) {
+      expect(extractTraceContext({ traceparent: bad }, ROOT_CONTEXT)).toBe(ROOT_CONTEXT);
+    }
+    const none: Record<string, string> = {};
+    injectTraceContext(none, ctxApi.active());
+    expect(none).toEqual({});
+  });
+});

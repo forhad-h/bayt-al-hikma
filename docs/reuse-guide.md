@@ -1,7 +1,7 @@
 # Reuse guide
 
 Status: 2026-12-23, package version 0.11.0 (0.11.0 ships `infra/observability/`, the shared
-Collector + OpenObserve stack from al-Idrisi Plan 07, for platforms to include; 0.10.0 added `/crdt`, offline sync
+Collector + OpenObserve stack from al-Idrisi Plan 07, for platforms to include, and adds W3C trace context helpers to `/telemetry` for carrying a trace across Kafka; 0.10.0 added `/crdt`, offline sync
 for Automerge documents with an order-independence replay; 0.9.0 added `/audit`, a hash-chained
 audit log; 0.8.0 added `/outbox`, a transactional
 outbox relay with crash recovery; 0.7.0 added `/signing`, Ed25519
