@@ -1,6 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.5.0 (0.5.0 adds telemetry,
+Status: 2026-12-23, package version 0.6.0 (0.6.0 adds lazy metric instruments
+to `/telemetry`, safe to declare before the SDK starts; 0.5.0 added telemetry,
 `/telemetry` and `/telemetry-node`; 0.4.0 added the USGS earthquake feed, `/usgs`; 0.3.0 added the geofence evaluator, `/geofence`; 0.2.0 added position event v2 in Protobuf and the schema registry
 client; nothing earlier changed). First written on 2026-12-19 after reading every
 platform's `main` and build roadmap on that date.
@@ -94,7 +95,9 @@ Plans to change:
   and `/telemetry-node` (SDK start) in 0.5.0. Plan 07 adds the Collector config as
   a reusable compose file; Ibn Majid 14, Nizam 18 and Ibn al-Haytham 14 plan the
   same stack. Install the SDK peers listed in `telemetry/node.ts` to use
-  `/telemetry-node`.
+  `/telemetry-node`. Declare metrics with `lazyCounter` / `lazyHistogram` /
+  `lazyUpDownCounter`: a plain `getMeter().createCounter()` made before
+  `startTelemetry` stays a no-op, because OpenTelemetry has no meter proxy.
 - **Plan 15 (natural-language query):** Ibn Sina Phase 2 plans the same; agree on
   one query API before either builds.
 
