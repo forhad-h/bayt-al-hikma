@@ -1,6 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.8.0 (0.8.0 adds `/outbox`, a transactional
+Status: 2026-12-23, package version 0.9.0 (0.9.0 adds `/audit`, a hash-chained
+audit log; 0.8.0 added `/outbox`, a transactional
 outbox relay with crash recovery; 0.7.0 added `/signing`, Ed25519
 signatures on position events; 0.6.0 added lazy metric instruments
 to `/telemetry`, safe to declare before the SDK starts; 0.5.0 added telemetry,
@@ -192,6 +193,16 @@ The Go service can't import TypeScript. Reuse is by contract and by stack:
 - Ibn Sina's briefing service is the one report generator: Nizam Plans 12 and 16
   call it.
 
+## Audit log (`/audit`, 0.9.0)
+
+`chainAuditRecord(prevHash, record)` returns the row's `hash`; store `prev_hash`
+and `hash` beside the record's fields. Serialise appends (a Postgres advisory
+lock in the same transaction), and give the writing role INSERT only.
+`verifyAuditChain(rows, anchor?)` reports the first bad row and why
+(`hash_mismatch`, `broken_link`, `genesis`). The record you hash must be exactly
+the fields you store, read back the same way (timestamps as ISO strings).
+al-Idrisi uses it from Plan 16; Nizam can take it for its Plan 15.
+
 ## Next shared pieces (in order of when a build needs them)
 
 | Piece                                     | First needed by   | Also used by                              |
@@ -199,4 +210,3 @@ The Go service can't import TypeScript. Reuse is by contract and by stack:
 | deck.gl aircraft layer and icons (`/map`) | al-Idrisi Plan 05 | Ibn Majid web, Nizam Plan 17              |
 | Collector stack (reusable compose file)   | al-Idrisi Plan 07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
 | AISStream feed parser (`/aisstream`)      | al-Idrisi Plan 09 | Nizam Plan 06                             |
-| Hash-chained audit log                    | al-Idrisi Plan 16 | Nizam Plan 15                             |
