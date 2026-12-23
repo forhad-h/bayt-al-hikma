@@ -1,6 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.6.0 (0.6.0 adds lazy metric instruments
+Status: 2026-12-23, package version 0.7.0 (0.7.0 adds `/signing`, Ed25519
+signatures on position events; 0.6.0 added lazy metric instruments
 to `/telemetry`, safe to declare before the SDK starts; 0.5.0 added telemetry,
 `/telemetry` and `/telemetry-node`; 0.4.0 added the USGS earthquake feed, `/usgs`; 0.3.0 added the geofence evaluator, `/geofence`; 0.2.0 added position event v2 in Protobuf and the schema registry
 client; nothing earlier changed). First written on 2026-12-19 after reading every
