@@ -1,7 +1,8 @@
 # Reuse guide
 
-Status: 2026-12-22, package version 0.2.0 (0.2.0 adds position event v2 in
-Protobuf and the schema registry client; nothing in 0.1.0 changed). First written on 2026-12-19 after reading every
+Status: 2026-12-23, package version 0.3.0 (0.3.0 adds the geofence evaluator,
+`/geofence`; 0.2.0 added position event v2 in Protobuf and the schema registry
+client; nothing earlier changed). First written on 2026-12-19 after reading every
 platform's `main` and build roadmap on that date.
 
 The five platforms were started standalone, so each began to build the same
@@ -82,9 +83,8 @@ Plans to change:
 - **Plans 09-10 (AISStream, FIRMS, USGS):** build the AISStream and USGS parsers
   here (`/aisstream`, `/usgs` entry points), not in `apps/worker`; Nizam Plan 06
   needs the same two feeds.
-- **Plan 11 (geofences):** use `h3.polygonCovering` for the `h3_covering` column
-  and `geo.pointInPolygon` for an in-process check; put the evaluator here so Ibn
-  Majid Plan 09 and Nizam Plan 08 reuse it.
+- **Plan 11 (geofences):** done; the evaluator moved here in 0.3.0 as
+  `/geofence` (`coveringFor`, `GeofenceIndex`). Plan 12's alert evaluator uses it.
 - **Plan 13 (playback):** `geo.interpolate` and `geo.deadReckon` exist.
 - **Plan 16 (auth, Cerbos, audit, classification):** Nizam already runs Keycloak
   and Cerbos; follow its realm and policy layout instead of Auth.js, use
@@ -123,7 +123,9 @@ Plans to change:
 - **Plan 05 (Protobuf):** done in 0.2.0: `encodePositionEventV2` /
   `decodePositionEventV2` in `/contracts` and the registry client and framing in
   `/schema-registry`. Keep topic names and the producer wiring local.
-- **Plan 09 (geofences):** reuse the evaluator built for al-Idrisi Plan 11.
+- **Plan 09 (geofences):** use `/geofence` (0.3.0): `coveringFor(polygon)` to store
+  a covering next to each polygon, `GeofenceIndex` to ask which geofences hold a
+  point; built with al-Idrisi Plan 11.
 - **Plan 14 (observability):** reuse the shared telemetry package and stack.
 
 ### Nizam al-Mulk (nizam-platform, pnpm, Bundler)
@@ -149,7 +151,7 @@ Plans to change:
   aggregation from `/classification`; take AISStream and USGS parsers from this
   repo (built once, with al-Idrisi Plans 09-10).
 - **Plan 07 (al-Idrisi integration):** `IdrisiSource` reads position event v1.
-- **Plan 08 (geofences):** reuse the shared evaluator.
+- **Plan 08 (geofences):** use `/geofence` (0.3.0), as Ibn Majid Plan 09.
 - **Plan 12 (situation reports) and 16 (AI-drafted AAR):** call Ibn Sina's
   briefing API (`POST /api/briefings`) instead of building report generation.
 - **Plan 15 (audit log):** shared with al-Idrisi Plan 16.
@@ -190,5 +192,4 @@ The Go service can't import TypeScript. Reuse is by contract and by stack:
 | deck.gl aircraft layer and icons (`/map`)               | al-Idrisi Plan 05     | Ibn Majid web, Nizam Plan 17              |
 | Telemetry bootstrap (`/telemetry`) and Collector stack  | al-Idrisi Plans 06-07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
 | AISStream and USGS feed parsers (`/aisstream`, `/usgs`) | al-Idrisi Plans 09-10 | Nizam Plan 06                             |
-| Geofence evaluator (H3 prefilter + exact test)          | al-Idrisi Plan 11     | Ibn Majid 09, Nizam 08                    |
 | Hash-chained audit log                                  | al-Idrisi Plan 16     | Nizam Plan 15                             |
