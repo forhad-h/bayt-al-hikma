@@ -1,6 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.9.0 (0.9.0 adds `/audit`, a hash-chained
+Status: 2026-12-23, package version 0.10.0 (0.10.0 adds `/crdt`, offline sync
+for Automerge documents with an order-independence replay; 0.9.0 added `/audit`, a hash-chained
 audit log; 0.8.0 added `/outbox`, a transactional
 outbox relay with crash recovery; 0.7.0 added `/signing`, Ed25519
 signatures on position events; 0.6.0 added lazy metric instruments
