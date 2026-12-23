@@ -27,6 +27,7 @@ import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-a
 import { parsePositionEvent, encodePositionEventV2, decodePositionEventV2, POSITION_EVENT_V2_PROTO, type PositionEvent } from "bayt-al-hikma/contracts";
 import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } from "bayt-al-hikma/schema-registry";
 import { canonicalPositionBytes, SIGNATURE_PREFIX } from "bayt-al-hikma/signing";
+import { LamportClock, stableJson } from "bayt-al-hikma/crdt";
 import { OutboxRelay, encodeMarker, type OutboxStore, type OutboxSink } from "bayt-al-hikma/outbox";
 import { canRead, highestClassification } from "bayt-al-hikma/classification";
 import { auditHash, verifyAuditChain } from "bayt-al-hikma/audit";
@@ -40,6 +41,8 @@ const noSink: OutboxSink = { publish: async () => {}, lastMarker: async () => nu
 const out = [
   SIGNATURE_PREFIX,
   new OutboxRelay(noStore, noSink).stats.published,
+  new LamportClock().tick(),
+  stableJson({ b: 1, a: 2 }),
   encodeMarker({ ids: ["1", "2"], at: "x" }),
   canonicalPositionBytes({ schema_version: 1, event_id: "e", source: "sim", external_id: "x", asset_type: "vehicle", ts: "2026-01-01T00:00:00Z", lat: 1, lon: 2 }).length,
   client.statesUrl(box),
@@ -112,7 +115,7 @@ try {
           noEmit: true,
           skipLibCheck: false,
           types: [],
-          lib: ["ES2022", "DOM"],
+          lib: ["ES2022", "ESNext.Disposable", "DOM"], // Disposable: @automerge/automerge types need it
         },
         files: ["main.ts"],
       }),
@@ -126,6 +129,7 @@ try {
         "--no-fund",
         "--silent",
         tarball,
+        "@automerge/automerge@3.6.0",
         `typescript@${process.env.TS_VERSION ?? "5.9"}`,
       ],
       dir,

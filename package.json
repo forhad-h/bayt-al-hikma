@@ -1,6 +1,6 @@
 {
   "name": "bayt-al-hikma",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
@@ -76,6 +76,10 @@
     "./audit": {
       "types": "./dist/audit/index.d.ts",
       "default": "./dist/audit/index.js"
+    },
+    "./crdt": {
+      "types": "./dist/crdt/index.d.ts",
+      "default": "./dist/crdt/index.js"
     }
   },
   "dependencies": {
@@ -84,6 +88,7 @@
     "protobufjs": "^7.6.6"
   },
   "peerDependencies": {
+    "@automerge/automerge": "^3.6.0",
     "@opentelemetry/context-async-hooks": "3.2.0",
     "@opentelemetry/exporter-metrics-otlp-http": "0.303.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
@@ -92,6 +97,9 @@
     "@opentelemetry/sdk-trace": "3.2.0"
   },
   "peerDependenciesMeta": {
+    "@automerge/automerge": {
+      "optional": true
+    },
     "@opentelemetry/context-async-hooks": {
       "optional": true
     },
@@ -112,6 +120,7 @@
     }
   },
   "devDependencies": {
+    "@automerge/automerge": "3.6.0",
     "@opentelemetry/context-async-hooks": "3.2.0",
     "@opentelemetry/exporter-metrics-otlp-http": "0.303.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
