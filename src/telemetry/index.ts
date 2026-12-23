@@ -13,9 +13,12 @@
  */
 import {
   SpanStatusCode,
+  TraceFlags,
+  context,
   metrics,
   trace,
   type Attributes,
+  type Context,
   type Meter,
   type Span,
   type Tracer,
@@ -224,4 +227,55 @@ export async function withSpan<T>(
       span.end();
     }
   });
+}
+
+const TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
+
+/**
+ * Writes the active span's W3C `traceparent` (and `tracestate`) into a carrier,
+ * such as Kafka message headers or HTTP headers, so the next service continues
+ * the trace. Writes nothing when no span is active. No propagator needs to be
+ * registered: this speaks the W3C format directly.
+ */
+export function injectTraceContext(
+  carrier: Record<string, string>,
+  ctx: Context = context.active(),
+): void {
+  const sc = trace.getSpanContext(ctx);
+  if (!sc || !trace.isSpanContextValid(sc)) return;
+  carrier.traceparent = `00-${sc.traceId}-${sc.spanId}-0${sc.traceFlags & TraceFlags.SAMPLED ? 1 : 0}`;
+  const state = sc.traceState?.serialize();
+  if (state) carrier.tracestate = state;
+}
+
+type CarrierValue = string | Uint8Array | readonly (string | Uint8Array)[] | undefined;
+
+/**
+ * Reads a W3C `traceparent` from a carrier (header values may be strings or
+ * bytes, as Kafka clients give them) and returns a context whose remote parent
+ * is that span, for starting the next span under it. Invalid or missing headers
+ * give back `base` unchanged.
+ */
+export function extractTraceContext(
+  carrier: Readonly<Record<string, CarrierValue>> | undefined,
+  base: Context = context.active(),
+): Context {
+  const raw = carrier?.traceparent;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const text =
+    typeof value === "string"
+      ? value
+      : value
+        ? Buffer.from(value as Uint8Array).toString("utf8")
+        : "";
+  const m = TRACEPARENT.exec(text.trim().toLowerCase());
+  if (!m) return base;
+  const sc = {
+    traceId: m[1]!,
+    spanId: m[2]!,
+    traceFlags: parseInt(m[3]!, 16) & TraceFlags.SAMPLED,
+    isRemote: true,
+  };
+  if (!trace.isSpanContextValid(sc)) return base;
+  return trace.setSpanContext(base, sc);
 }

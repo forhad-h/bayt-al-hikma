@@ -1,0 +1,64 @@
+# Shared telemetry stack: the OpenTelemetry Collector and OpenObserve.
+# First built in al-Idrisi Plan 07; kept here so every platform runs the same one.
+#
+# Include it from a platform's own compose file (Compose 2.20 or later), so its
+# relative paths resolve here:
+#
+#   include:
+#     - path: <path to bayt-al-hikma>/infra/observability/docker-compose.yml
+#
+# Apps send OTLP to the Collector (:4318 HTTP, :4317 gRPC), which forwards
+# traces, metrics and logs to OpenObserve (UI on :5080). Containers that use
+# Docker's fluentd log driver with fluentd-address 127.0.0.1:24224 have their
+# logs forwarded too, named after their log tag. Every value has a default.
+#
+# Settings (environment or .env next to the including file):
+#   OBS_PLATFORM          service.namespace for forwarded container logs (default: platform)
+#   OPENOBSERVE_USER / OPENOBSERVE_PASSWORD   dev login (8+ chars, upper, lower, digit, symbol)
+#   OBS_WEB_ORIGIN        origin allowed to send browser spans (default http://localhost:3000)
+#   OBS_OPENOBSERVE_PORT, OBS_OTLP_HTTP_PORT, OBS_OTLP_GRPC_PORT,
+#   OBS_COLLECTOR_METRICS_PORT, OBS_COLLECTOR_HEALTH_PORT, OBS_FLUENT_PORT
+
+services:
+  openobserve:
+    # Pinned; bump deliberately. Single node with local disk storage.
+    image: openobserve/openobserve:v1.3.0
+    restart: unless-stopped
+    environment:
+      ZO_ROOT_USER_EMAIL: ${OPENOBSERVE_USER:-admin@platform.local}
+      ZO_ROOT_USER_PASSWORD: ${OPENOBSERVE_PASSWORD:-Platform-dev-2026!}
+      ZO_DATA_DIR: /data
+      ZO_TELEMETRY: "false"
+    ports:
+      - "127.0.0.1:${OBS_OPENOBSERVE_PORT:-5080}:5080"
+    volumes:
+      - openobserve-data:/data
+    # The image has no shell or curl, so Compose can't probe it; the
+    # Collector's exporter retries until OpenObserve answers.
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment:
+      OPENOBSERVE_URL: http://openobserve:5080
+      OPENOBSERVE_ORG: default
+      OPENOBSERVE_USER: ${OPENOBSERVE_USER:-admin@platform.local}
+      OPENOBSERVE_PASSWORD: ${OPENOBSERVE_PASSWORD:-Platform-dev-2026!}
+      WEB_ORIGIN: ${OBS_WEB_ORIGIN:-http://localhost:3000}
+      PLATFORM: ${OBS_PLATFORM:-platform}
+    volumes:
+      - ./collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:${OBS_OTLP_HTTP_PORT:-4318}:4318"
+      - "127.0.0.1:${OBS_OTLP_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OBS_COLLECTOR_METRICS_PORT:-8888}:8888"
+      - "127.0.0.1:${OBS_COLLECTOR_HEALTH_PORT:-13133}:13133"
+      - "127.0.0.1:${OBS_FLUENT_PORT:-24224}:24224"
+    depends_on:
+      - openobserve
+    # The contrib image is distroless too: check readiness from the host
+    # (curl http://localhost:13133).
+
+volumes:
+  openobserve-data:

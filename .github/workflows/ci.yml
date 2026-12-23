@@ -1,6 +1,7 @@
 # Checks every pull request and every push to main must pass.
 #
 #   verify    install (frozen lockfile), format check, typecheck, unit tests, build
+#   stack     checks the shared Collector + OpenObserve compose file parses
 #   consumer  packs the library and installs the tarball into NodeNext and Bundler
 #             projects (how the platforms resolve modules), then typechecks and runs
 #             an import of every entry point
@@ -35,6 +36,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  stack:
+    name: Observability stack config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/observability/docker-compose.yml config -q
 
   consumer:
     name: Consumer smoke test
