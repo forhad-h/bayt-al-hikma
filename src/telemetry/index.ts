@@ -140,6 +140,68 @@ export function getMeter(name: string, version?: string): Meter {
   return metrics.getMeter(name, version);
 }
 
+/** A counter that only goes up. */
+export interface LazyCounter {
+  add(value: number, attributes?: Attributes): void;
+}
+/** A value recorded many times (durations, sizes). */
+export interface LazyHistogram {
+  record(value: number, attributes?: Attributes): void;
+}
+
+interface InstrumentOptions {
+  readonly description?: string;
+  readonly unit?: string;
+}
+
+/**
+ * Wraps an instrument so it is created on first use against the meter
+ * provider that is global *then*, and again if the provider changes.
+ * OpenTelemetry has no proxy for meters: an instrument made at import time,
+ * before `startTelemetry`, would stay a no-op for good. Declare these at
+ * module level freely.
+ */
+function lazy<I>(create: (meter: Meter) => I, meterName: string): () => I {
+  let provider: unknown;
+  let instrument: I | undefined;
+  return () => {
+    const current = metrics.getMeterProvider();
+    if (instrument === undefined || provider !== current) {
+      provider = current;
+      instrument = create(current.getMeter(meterName));
+    }
+    return instrument;
+  };
+}
+
+export function lazyCounter(
+  meterName: string,
+  name: string,
+  options: InstrumentOptions = {},
+): LazyCounter {
+  const get = lazy((m) => m.createCounter(name, options), meterName);
+  return { add: (value, attributes) => get().add(value, attributes) };
+}
+
+/** A counter that goes up and down (open connections, queue depth). */
+export function lazyUpDownCounter(
+  meterName: string,
+  name: string,
+  options: InstrumentOptions = {},
+): LazyCounter {
+  const get = lazy((m) => m.createUpDownCounter(name, options), meterName);
+  return { add: (value, attributes) => get().add(value, attributes) };
+}
+
+export function lazyHistogram(
+  meterName: string,
+  name: string,
+  options: InstrumentOptions = {},
+): LazyHistogram {
+  const get = lazy((m) => m.createHistogram(name, options), meterName);
+  return { record: (value, attributes) => get().record(value, attributes) };
+}
+
 /**
  * Runs `fn` inside a new active span. A thrown error is recorded on the span
  * and marks it as failed, then rethrown; the span always ends.

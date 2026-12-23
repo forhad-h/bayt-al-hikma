@@ -10,6 +10,8 @@ import { InMemorySpanExporter } from "@opentelemetry/sdk-trace";
 import {
   getMeter,
   getTracer,
+  lazyCounter,
+  lazyHistogram,
   parseResourceAttributes,
   telemetryResourceAttributes,
   telemetrySettingsFromEnv,
@@ -121,6 +123,39 @@ describe("startTelemetry + withSpan", () => {
       const metric = exported.at(-1)?.scopeMetrics[0]?.metrics[0];
       expect(metric?.descriptor.name).toBe("records_ingested_total");
       expect(metric?.dataPoints[0]?.value).toBe(3);
+    } finally {
+      await running.shutdown();
+    }
+  });
+});
+
+describe("lazy instruments", () => {
+  // Declared before any SDK starts, as a module-level instrument would be.
+  const early = lazyCounter("test-lazy", "early_total");
+  const durations = lazyHistogram("test-lazy", "duration_s", { unit: "s" });
+
+  it("records once the SDK starts, though created before it", async () => {
+    early.add(1); // no SDK yet: dropped, and harmless
+    const out = new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE);
+    const reader = new PeriodicExportingMetricReader({
+      exporter: out,
+      exportIntervalMillis: 60_000,
+    });
+    const running = startTelemetry(telemetrySettingsFromEnv({}, { serviceName: "lazy" }), {
+      spanExporter: new InMemorySpanExporter(),
+      metricReader: reader,
+    });
+    try {
+      early.add(2);
+      early.add(3);
+      durations.record(0.5);
+      await running.forceFlush();
+      const found = out
+        .getMetrics()
+        .at(-1)
+        ?.scopeMetrics.flatMap((s) => s.metrics);
+      expect(found?.find((m) => m.descriptor.name === "early_total")?.dataPoints[0]?.value).toBe(5);
+      expect(found?.find((m) => m.descriptor.name === "duration_s")?.descriptor.unit).toBe("s");
     } finally {
       await running.shutdown();
     }
