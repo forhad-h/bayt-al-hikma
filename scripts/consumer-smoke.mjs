@@ -29,6 +29,7 @@ import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } fr
 import { canonicalPositionBytes, SIGNATURE_PREFIX } from "bayt-al-hikma/signing";
 import { OutboxRelay, encodeMarker, type OutboxStore, type OutboxSink } from "bayt-al-hikma/outbox";
 import { canRead, highestClassification } from "bayt-al-hikma/classification";
+import { auditHash, verifyAuditChain } from "bayt-al-hikma/audit";
 import { formatAltitude } from "bayt-al-hikma/format";
 
 const box = toOpenSkyBox(parseBBox("-74.3,40.4,-73.6,41"));
@@ -54,6 +55,8 @@ const out = [
   ]).containing({ lat: 0.5, lon: 0.5 }).length,
   parsePositionEvent({}).ok,
   canRead("SECRET", "C"),
+  (await auditHash(null, { a: 1 })).length,
+  (await verifyAuditChain([])).ok,
   highestClassification(["U", "S"]),
   formatAltitude(1000),
   deadReckon({ lat: 0, lon: 0, speedMps: 1, headingDeg: 90 }, 10).lon,
