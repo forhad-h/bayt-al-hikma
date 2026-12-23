@@ -1,0 +1,86 @@
+# OpenTelemetry Collector, development config (shared; first built in al-Idrisi Plan 07).
+#
+# Apps and the browser send OTLP here; the Collector batches it and forwards
+# traces, metrics and logs to OpenObserve. Only the Collector knows where
+# telemetry ends up, so switching backends never touches app code.
+#
+# Every ${env:...} value is set by docker-compose.yml next to this file.
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  # OpenObserve takes HTTP basic auth with its root user (dev only).
+  basicauth/openobserve:
+    client_auth:
+      username: ${env:OPENOBSERVE_USER}
+      password: ${env:OPENOBSERVE_PASSWORD}
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        # The map sends browser spans straight to the Collector.
+        cors:
+          allowed_origins: ["${env:WEB_ORIGIN}"]
+      grpc:
+        endpoint: 0.0.0.0:4317
+  # Container logs: Docker's fluentd log driver, set by each platform on its
+  # own containers (databases, brokers), forwards them here.
+  fluentforward:
+    endpoint: 0.0.0.0:24224
+
+processors:
+  # Refuse data before the Collector runs out of memory, then batch.
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch:
+    timeout: 2s
+  # Name forwarded container logs after their Docker tag (for example
+  # majid-timescaledb), so they sort by service like the apps' own telemetry.
+  transform/container-logs:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        conditions:
+          - attributes["fluent.tag"] != nil
+        statements:
+          - set(resource.attributes["service.name"], attributes["fluent.tag"])
+          - set(resource.attributes["service.namespace"], "${env:PLATFORM}")
+
+exporters:
+  otlphttp/openobserve:
+    endpoint: ${env:OPENOBSERVE_URL}/api/${env:OPENOBSERVE_ORG}
+    auth:
+      authenticator: basicauth/openobserve
+    headers:
+      stream-name: default
+
+service:
+  extensions: [health_check, basicauth/openobserve]
+  telemetry:
+    logs:
+      level: info
+    # The Collector's own metrics, in Prometheus format on :8888/metrics.
+    metrics:
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/openobserve]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/openobserve]
+    logs:
+      receivers: [otlp, fluentforward]
+      processors: [memory_limiter, transform/container-logs, batch]
+      exporters: [otlphttp/openobserve]

@@ -1,6 +1,6 @@
 {
   "name": "bayt-al-hikma",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
@@ -14,6 +14,7 @@
   "files": [
     "dist",
     "spec",
+    "infra",
     "README.md",
     "LICENSE"
   ],

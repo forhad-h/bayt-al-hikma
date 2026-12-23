@@ -1,6 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.10.0 (0.10.0 adds `/crdt`, offline sync
+Status: 2026-12-23, package version 0.11.0 (0.11.0 ships `infra/observability/`, the shared
+Collector + OpenObserve stack from al-Idrisi Plan 07, for platforms to include; 0.10.0 added `/crdt`, offline sync
 for Automerge documents with an order-independence replay; 0.9.0 added `/audit`, a hash-chained
 audit log; 0.8.0 added `/outbox`, a transactional
 outbox relay with crash recovery; 0.7.0 added `/signing`, Ed25519
@@ -96,9 +97,9 @@ Plans to change:
   `classification` for redaction, and build the hash-chained audit log here so
   Nizam Plan 15 shares it.
 - **Plans 06-07 (telemetry):** Plan 06 is done: `/telemetry` (api-only helpers)
-  and `/telemetry-node` (SDK start) in 0.5.0. Plan 07 adds the Collector config as
-  a reusable compose file; Ibn Majid 14, Nizam 18 and Ibn al-Haytham 14 plan the
-  same stack. Install the SDK peers listed in `telemetry/node.ts` to use
+  and `/telemetry-node` (SDK start) in 0.5.0. Plan 07's Collector + OpenObserve stack
+  now ships here as `infra/observability/` (0.11.0) for Ibn Majid 14, Nizam 18
+  and Ibn al-Haytham 14 to `include:`; al-Idrisi can switch its own copy to it. Install the SDK peers listed in `telemetry/node.ts` to use
   `/telemetry-node`. Declare metrics with `lazyCounter` / `lazyHistogram` /
   `lazyUpDownCounter`: a plain `getMeter().createCounter()` made before
   `startTelemetry` stays a no-op, because OpenTelemetry has no meter proxy.
@@ -206,8 +207,7 @@ al-Idrisi uses it from Plan 16; Nizam can take it for its Plan 15.
 
 ## Next shared pieces (in order of when a build needs them)
 
-| Piece                                     | First needed by   | Also used by                              |
-| ----------------------------------------- | ----------------- | ----------------------------------------- |
-| deck.gl aircraft layer and icons (`/map`) | al-Idrisi Plan 05 | Ibn Majid web, Nizam Plan 17              |
-| Collector stack (reusable compose file)   | al-Idrisi Plan 07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
-| AISStream feed parser (`/aisstream`)      | al-Idrisi Plan 09 | Nizam Plan 06                             |
+| Piece                                     | First needed by   | Also used by                 |
+| ----------------------------------------- | ----------------- | ---------------------------- |
+| deck.gl aircraft layer and icons (`/map`) | al-Idrisi Plan 05 | Ibn Majid web, Nizam Plan 17 |
+| AISStream feed parser (`/aisstream`)      | al-Idrisi Plan 09 | Nizam Plan 06                |
