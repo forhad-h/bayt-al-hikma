@@ -1,7 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.4.0 (0.4.0 adds the USGS earthquake
-feed, `/usgs`; 0.3.0 added the geofence evaluator, `/geofence`; 0.2.0 added position event v2 in Protobuf and the schema registry
+Status: 2026-12-23, package version 0.5.0 (0.5.0 adds telemetry,
+`/telemetry` and `/telemetry-node`; 0.4.0 added the USGS earthquake feed, `/usgs`; 0.3.0 added the geofence evaluator, `/geofence`; 0.2.0 added position event v2 in Protobuf and the schema registry
 client; nothing earlier changed). First written on 2026-12-19 after reading every
 platform's `main` and build roadmap on that date.
 
@@ -90,9 +90,11 @@ Plans to change:
   and Cerbos; follow its realm and policy layout instead of Auth.js, use
   `classification` for redaction, and build the hash-chained audit log here so
   Nizam Plan 15 shares it.
-- **Plans 06-07 (telemetry):** build `packages/telemetry` as this repo's
-  `/telemetry` entry point and the Collector config as a reusable compose file;
-  Ibn Majid 14, Nizam 18 and Ibn al-Haytham 14 plan the same stack.
+- **Plans 06-07 (telemetry):** Plan 06 is done: `/telemetry` (api-only helpers)
+  and `/telemetry-node` (SDK start) in 0.5.0. Plan 07 adds the Collector config as
+  a reusable compose file; Ibn Majid 14, Nizam 18 and Ibn al-Haytham 14 plan the
+  same stack. Install the SDK peers listed in `telemetry/node.ts` to use
+  `/telemetry-node`.
 - **Plan 15 (natural-language query):** Ibn Sina Phase 2 plans the same; agree on
   one query API before either builds.
 
@@ -187,9 +189,9 @@ The Go service can't import TypeScript. Reuse is by contract and by stack:
 
 ## Next shared pieces (in order of when a build needs them)
 
-| Piece                                                  | First needed by       | Also used by                              |
-| ------------------------------------------------------ | --------------------- | ----------------------------------------- |
-| deck.gl aircraft layer and icons (`/map`)              | al-Idrisi Plan 05     | Ibn Majid web, Nizam Plan 17              |
-| Telemetry bootstrap (`/telemetry`) and Collector stack | al-Idrisi Plans 06-07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
-| AISStream feed parser (`/aisstream`)                   | al-Idrisi Plan 09     | Nizam Plan 06                             |
-| Hash-chained audit log                                 | al-Idrisi Plan 16     | Nizam Plan 15                             |
+| Piece                                     | First needed by   | Also used by                              |
+| ----------------------------------------- | ----------------- | ----------------------------------------- |
+| deck.gl aircraft layer and icons (`/map`) | al-Idrisi Plan 05 | Ibn Majid web, Nizam Plan 17              |
+| Collector stack (reusable compose file)   | al-Idrisi Plan 07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
+| AISStream feed parser (`/aisstream`)      | al-Idrisi Plan 09 | Nizam Plan 06                             |
+| Hash-chained audit log                    | al-Idrisi Plan 16 | Nizam Plan 15                             |

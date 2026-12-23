@@ -22,6 +22,7 @@ import { parseBBox, toOpenSkyBox, deadReckon } from "bayt-al-hikma/geo";
 import { latLngToCellBigInt, polygonCovering } from "bayt-al-hikma/h3";
 import { GeofenceIndex, coveringFor } from "bayt-al-hikma/geofence";
 import { parseUsgsFeed, USGS_FEEDS } from "bayt-al-hikma/usgs";
+import { telemetrySettingsFromEnv, withSpan, getTracer } from "bayt-al-hikma/telemetry";
 import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-al-hikma/opensky";
 import { parsePositionEvent, encodePositionEventV2, decodePositionEventV2, POSITION_EVENT_V2_PROTO, type PositionEvent } from "bayt-al-hikma/contracts";
 import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } from "bayt-al-hikma/schema-registry";
@@ -51,6 +52,8 @@ const out = [
   events.length,
   parseUsgsFeed({ type: "FeatureCollection", features: [] }).earthquakes.length,
   USGS_FEEDS.m25Week.length > 0,
+  telemetrySettingsFromEnv({}, { serviceName: "smoke" }).exporter,
+  typeof withSpan === "function" && typeof getTracer("smoke").startActiveSpan === "function",
   decodePositionEventV2(
     unframeProtobuf(
       frameProtobuf(
