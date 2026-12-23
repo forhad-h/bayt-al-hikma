@@ -1,6 +1,6 @@
 {
   "name": "bayt-al-hikma",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
@@ -68,7 +68,11 @@
       "default": "./dist/signing/index.js"
     },
     "./spec/*": "./spec/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./outbox": {
+      "types": "./dist/outbox/index.d.ts",
+      "default": "./dist/outbox/index.js"
+    }
   },
   "dependencies": {
     "@opentelemetry/api": "~1.10.0",
