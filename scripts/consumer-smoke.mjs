@@ -21,6 +21,7 @@ const source = `
 import { parseBBox, toOpenSkyBox, deadReckon } from "bayt-al-hikma/geo";
 import { latLngToCellBigInt, polygonCovering } from "bayt-al-hikma/h3";
 import { GeofenceIndex, coveringFor } from "bayt-al-hikma/geofence";
+import { parseUsgsFeed, USGS_FEEDS } from "bayt-al-hikma/usgs";
 import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-al-hikma/opensky";
 import { parsePositionEvent, encodePositionEventV2, decodePositionEventV2, POSITION_EVENT_V2_PROTO, type PositionEvent } from "bayt-al-hikma/contracts";
 import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } from "bayt-al-hikma/schema-registry";
@@ -48,6 +49,8 @@ const out = [
   formatAltitude(1000),
   deadReckon({ lat: 0, lon: 0, speedMps: 1, headingDeg: 90 }, 10).lon,
   events.length,
+  parseUsgsFeed({ type: "FeatureCollection", features: [] }).earthquakes.length,
+  USGS_FEEDS.m25Week.length > 0,
   decodePositionEventV2(
     unframeProtobuf(
       frameProtobuf(

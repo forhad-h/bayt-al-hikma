@@ -1,7 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.3.0 (0.3.0 adds the geofence evaluator,
-`/geofence`; 0.2.0 added position event v2 in Protobuf and the schema registry
+Status: 2026-12-23, package version 0.4.0 (0.4.0 adds the USGS earthquake
+feed, `/usgs`; 0.3.0 added the geofence evaluator, `/geofence`; 0.2.0 added position event v2 in Protobuf and the schema registry
 client; nothing earlier changed). First written on 2026-12-19 after reading every
 platform's `main` and build roadmap on that date.
 
@@ -80,9 +80,9 @@ Plans to change:
   `map` entry point.
 - **Plan 08 (WebSocket fan-out):** publish position event v1 on the stream, so
   Nizam (Plan 07) can consume al-Idrisi without an adapter.
-- **Plans 09-10 (AISStream, FIRMS, USGS):** build the AISStream and USGS parsers
-  here (`/aisstream`, `/usgs` entry points), not in `apps/worker`; Nizam Plan 06
-  needs the same two feeds.
+- **Plans 09-10 (AISStream, FIRMS, USGS):** USGS is done (`/usgs`, 0.4.0); build
+  the AISStream parser here (`/aisstream`), not in `apps/worker`, because Nizam
+  Plan 06 needs it too.
 - **Plan 11 (geofences):** done; the evaluator moved here in 0.3.0 as
   `/geofence` (`coveringFor`, `GeofenceIndex`). Plan 12's alert evaluator uses it.
 - **Plan 13 (playback):** `geo.interpolate` and `geo.deadReckon` exist.
@@ -148,8 +148,8 @@ Now:
 Plans to change:
 
 - **Plan 06 (classification, track store, AIS, USGS):** take labels and
-  aggregation from `/classification`; take AISStream and USGS parsers from this
-  repo (built once, with al-Idrisi Plans 09-10).
+  aggregation from `/classification`; take the USGS feed from `/usgs` (0.4.0) and
+  the AISStream parser from this repo once al-Idrisi Plan 09 builds it.
 - **Plan 07 (al-Idrisi integration):** `IdrisiSource` reads position event v1.
 - **Plan 08 (geofences):** use `/geofence` (0.3.0), as Ibn Majid Plan 09.
 - **Plan 12 (situation reports) and 16 (AI-drafted AAR):** call Ibn Sina's
@@ -187,9 +187,9 @@ The Go service can't import TypeScript. Reuse is by contract and by stack:
 
 ## Next shared pieces (in order of when a build needs them)
 
-| Piece                                                   | First needed by       | Also used by                              |
-| ------------------------------------------------------- | --------------------- | ----------------------------------------- |
-| deck.gl aircraft layer and icons (`/map`)               | al-Idrisi Plan 05     | Ibn Majid web, Nizam Plan 17              |
-| Telemetry bootstrap (`/telemetry`) and Collector stack  | al-Idrisi Plans 06-07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
-| AISStream and USGS feed parsers (`/aisstream`, `/usgs`) | al-Idrisi Plans 09-10 | Nizam Plan 06                             |
-| Hash-chained audit log                                  | al-Idrisi Plan 16     | Nizam Plan 15                             |
+| Piece                                                  | First needed by       | Also used by                              |
+| ------------------------------------------------------ | --------------------- | ----------------------------------------- |
+| deck.gl aircraft layer and icons (`/map`)              | al-Idrisi Plan 05     | Ibn Majid web, Nizam Plan 17              |
+| Telemetry bootstrap (`/telemetry`) and Collector stack | al-Idrisi Plans 06-07 | Ibn Majid 14, Nizam 18, Ibn al-Haytham 14 |
+| AISStream feed parser (`/aisstream`)                   | al-Idrisi Plan 09     | Nizam Plan 06                             |
+| Hash-chained audit log                                 | al-Idrisi Plan 16     | Nizam Plan 15                             |
