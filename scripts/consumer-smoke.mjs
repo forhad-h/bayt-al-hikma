@@ -26,6 +26,7 @@ import { telemetrySettingsFromEnv, withSpan, getTracer } from "bayt-al-hikma/tel
 import { OpenSkyClient, statesToPositionEvents, creditsPerRequest } from "bayt-al-hikma/opensky";
 import { parsePositionEvent, encodePositionEventV2, decodePositionEventV2, POSITION_EVENT_V2_PROTO, type PositionEvent } from "bayt-al-hikma/contracts";
 import { frameProtobuf, unframeProtobuf, SchemaRegistryClient, valueSubject } from "bayt-al-hikma/schema-registry";
+import { canonicalPositionBytes, SIGNATURE_PREFIX } from "bayt-al-hikma/signing";
 import { canRead, highestClassification } from "bayt-al-hikma/classification";
 import { formatAltitude } from "bayt-al-hikma/format";
 
@@ -33,6 +34,8 @@ const box = toOpenSkyBox(parseBBox("-74.3,40.4,-73.6,41"));
 const client = new OpenSkyClient();
 const events: PositionEvent[] = statesToPositionEvents({ time: 0, states: [] });
 const out = [
+  SIGNATURE_PREFIX,
+  canonicalPositionBytes({ schema_version: 1, event_id: "e", source: "sim", external_id: "x", asset_type: "vehicle", ts: "2026-01-01T00:00:00Z", lat: 1, lon: 2 }).length,
   client.statesUrl(box),
   creditsPerRequest(box),
   latLngToCellBigInt(40.7, -74, 8).toString(16),

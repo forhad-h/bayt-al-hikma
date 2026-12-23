@@ -1,6 +1,6 @@
 {
   "name": "bayt-al-hikma",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
@@ -62,6 +62,10 @@
     "./schema-registry": {
       "types": "./dist/schema-registry/index.d.ts",
       "default": "./dist/schema-registry/index.js"
+    },
+    "./signing": {
+      "types": "./dist/signing/index.d.ts",
+      "default": "./dist/signing/index.js"
     },
     "./spec/*": "./spec/*",
     "./package.json": "./package.json"
