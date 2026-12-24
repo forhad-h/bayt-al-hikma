@@ -1,6 +1,7 @@
 # Reuse guide
 
-Status: 2026-12-23, package version 0.12.0 (0.12.0 adds
+Status: 2026-12-24, package version 0.13.0 (0.13.0 adds `/failover`, health-checked
+regional endpoints and MirrorMaker 2 configuration for active-active Kafka; 0.12.0 added
 `infra/observability/dashboards.mjs`, al-Idrisi's OpenObserve dashboard importer; 0.11.0 shipped `infra/observability/`, the shared
 Collector + OpenObserve stack from al-Idrisi Plan 07, for platforms to include, and adds W3C trace context helpers to `/telemetry` for carrying a trace across Kafka; 0.10.0 added `/crdt`, offline sync
 for Automerge documents with an order-independence replay; 0.9.0 added `/audit`, a hash-chained
@@ -138,6 +139,10 @@ Plans to change:
   a covering next to each polygon, `GeofenceIndex` to ask which geofences hold a
   point; built with al-Idrisi Plan 11.
 - **Plan 14 (observability):** reuse the shared telemetry package and stack.
+- **Plan 16 (multi-region):** built `/failover` (0.13.0): `EndpointPool` and
+  `withFailover` for clients that move between regional gateways, and
+  `mirrorMaker2Properties` / `regionalTopics` for active-active Kafka topics.
+  Other platforms with regional deployments (al-Idrisi, Nizam) should start here.
 
 ### Nizam al-Mulk (nizam-platform, pnpm, Bundler)
 
