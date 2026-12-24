@@ -31,6 +31,7 @@ import { LamportClock, stableJson } from "bayt-al-hikma/crdt";
 import { OutboxRelay, encodeMarker, type OutboxStore, type OutboxSink } from "bayt-al-hikma/outbox";
 import { canRead, highestClassification } from "bayt-al-hikma/classification";
 import { auditHash, verifyAuditChain } from "bayt-al-hikma/audit";
+import { EndpointPool, mirrorMaker2Properties, regionalTopics } from "bayt-al-hikma/failover";
 import { formatAltitude } from "bayt-al-hikma/format";
 
 const box = toOpenSkyBox(parseBBox("-74.3,40.4,-73.6,41"));
@@ -61,6 +62,9 @@ const out = [
   canRead("SECRET", "C"),
   (await auditHash(null, { a: 1 })).length,
   (await verifyAuditChain([])).ok,
+  new EndpointPool([{ name: "a", url: "http://a" }], { check: async () => true }).current().name,
+  regionalTopics("t", "a", ["a", "b"]).length,
+  mirrorMaker2Properties({ clusters: { a: "x:9092", b: "y:9092" }, topics: ["t"] }).length > 0,
   highestClassification(["U", "S"]),
   formatAltitude(1000),
   deadReckon({ lat: 0, lon: 0, speedMps: 1, headingDeg: 90 }, 10).lon,
