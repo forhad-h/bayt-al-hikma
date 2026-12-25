@@ -31,6 +31,8 @@ import { LamportClock, stableJson } from "bayt-al-hikma/crdt";
 import { OutboxRelay, encodeMarker, type OutboxStore, type OutboxSink } from "bayt-al-hikma/outbox";
 import { canRead, highestClassification } from "bayt-al-hikma/classification";
 import { auditHash, verifyAuditChain } from "bayt-al-hikma/audit";
+import { bearerToken, identityFromClaims } from "bayt-al-hikma/auth";
+import { createTestIssuer } from "bayt-al-hikma/auth/testing";
 import { EndpointPool, mirrorMaker2Properties, regionalTopics } from "bayt-al-hikma/failover";
 import { formatAltitude } from "bayt-al-hikma/format";
 
@@ -62,6 +64,9 @@ const out = [
   canRead("SECRET", "C"),
   (await auditHash(null, { a: 1 })).length,
   (await verifyAuditChain([])).ok,
+  bearerToken("Bearer x"),
+  identityFromClaims({ sub: "a", exp: 1 }).username,
+  (await (await createTestIssuer()).verifier("test-api").verify(await (await createTestIssuer()).token()).catch(() => "refused")) === "refused",
   new EndpointPool([{ name: "a", url: "http://a" }], { check: async () => true }).current().name,
   regionalTopics("t", "a", ["a", "b"]).length,
   mirrorMaker2Properties({ clusters: { a: "x:9092", b: "y:9092" }, topics: ["t"] }).length > 0,
@@ -135,6 +140,7 @@ try {
         "--silent",
         tarball,
         "@automerge/automerge@3.6.0",
+        "jose@6.3.1",
         `typescript@${process.env.TS_VERSION ?? "5.9"}`,
       ],
       dir,
