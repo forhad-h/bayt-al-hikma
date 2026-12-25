@@ -1,6 +1,8 @@
 # Reuse guide
 
-Status: 2026-12-25, package version 0.14.0 (0.14.0 adds `infra/observability/alerts.mjs`,
+Status: 2026-12-25, package version 0.15.0 (0.15.0 adds `/auth`, OIDC access token
+checks moved from Nizam al-Mulk's operator sign-in and made general, first used by Ibn
+Majid's query API; 0.14.0 added `infra/observability/alerts.mjs`,
 an OpenObserve alert importer with a webhook receiver for development, from Ibn Majid;
 0.13.0 added `/failover`, health-checked
 regional endpoints and MirrorMaker 2 configuration for active-active Kafka; 0.12.0 added

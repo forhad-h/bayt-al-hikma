@@ -1,6 +1,6 @@
 {
   "name": "bayt-al-hikma",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Bayt al-Hikma: shared code and contracts for the al-Idrisi, Ibn Majid, Nizam al-Mulk, Ibn al-Haytham and Ibn Sina platforms",
   "license": "MIT",
   "type": "module",
@@ -74,6 +74,14 @@
       "types": "./dist/outbox/index.d.ts",
       "default": "./dist/outbox/index.js"
     },
+    "./auth": {
+      "types": "./dist/auth/index.d.ts",
+      "default": "./dist/auth/index.js"
+    },
+    "./auth/testing": {
+      "types": "./dist/auth/testing.d.ts",
+      "default": "./dist/auth/testing.js"
+    },
     "./audit": {
       "types": "./dist/audit/index.d.ts",
       "default": "./dist/audit/index.js"
@@ -93,6 +101,7 @@
     "protobufjs": "^7.6.6"
   },
   "peerDependencies": {
+    "jose": "^6.1.0",
     "@automerge/automerge": "^3.6.0",
     "@opentelemetry/context-async-hooks": "3.2.0",
     "@opentelemetry/exporter-metrics-otlp-http": "0.303.0",
@@ -102,6 +111,9 @@
     "@opentelemetry/sdk-trace": "3.2.0"
   },
   "peerDependenciesMeta": {
+    "jose": {
+      "optional": true
+    },
     "@automerge/automerge": {
       "optional": true
     },
@@ -135,6 +147,7 @@
     "@types/node": "^22.19.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
+    "jose": "6.3.1",
     "prettier": "^3.10.3",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
