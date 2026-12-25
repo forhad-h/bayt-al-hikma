@@ -1,6 +1,8 @@
 # Reuse guide
 
-Status: 2026-12-24, package version 0.13.0 (0.13.0 adds `/failover`, health-checked
+Status: 2026-12-25, package version 0.14.0 (0.14.0 adds `infra/observability/alerts.mjs`,
+an OpenObserve alert importer with a webhook receiver for development, from Ibn Majid;
+0.13.0 added `/failover`, health-checked
 regional endpoints and MirrorMaker 2 configuration for active-active Kafka; 0.12.0 added
 `infra/observability/dashboards.mjs`, al-Idrisi's OpenObserve dashboard importer; 0.11.0 shipped `infra/observability/`, the shared
 Collector + OpenObserve stack from al-Idrisi Plan 07, for platforms to include, and adds W3C trace context helpers to `/telemetry` for carrying a trace across Kafka; 0.10.0 added `/crdt`, offline sync

@@ -15,6 +15,7 @@
 # Settings (environment or .env next to the including file):
 #   OBS_PLATFORM          service.namespace for forwarded container logs (default: platform)
 #   OPENOBSERVE_USER / OPENOBSERVE_PASSWORD   dev login (8+ chars, upper, lower, digit, symbol)
+#   OBS_ALERT_HOSTS       webhook hosts OpenObserve may call on private addresses (default host.docker.internal)
 #   OBS_WEB_ORIGIN        origin allowed to send browser spans (default http://localhost:3000)
 #   OBS_OPENOBSERVE_PORT, OBS_OTLP_HTTP_PORT, OBS_OTLP_GRPC_PORT,
 #   OBS_COLLECTOR_METRICS_PORT, OBS_COLLECTOR_HEALTH_PORT, OBS_FLUENT_PORT
@@ -29,6 +30,11 @@ services:
       ZO_ROOT_USER_PASSWORD: ${OPENOBSERVE_PASSWORD:-Platform-dev-2026!}
       ZO_DATA_DIR: /data
       ZO_TELEMETRY: "false"
+      # Alert webhooks may go to the host (alerts.mjs listen, a platform's own
+      # receiver); OpenObserve refuses private addresses otherwise.
+      ZO_SSRF_ALLOWED_HOSTS: ${OBS_ALERT_HOSTS:-host.docker.internal}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${OBS_OPENOBSERVE_PORT:-5080}:5080"
     volumes:

@@ -53,5 +53,31 @@ al-Idrisi's `infra/observability/dashboards/idrisi-overview.json` is the pattern
 requests and p95 latency from SERVER spans, work and errors from the services'
 own spans, warnings and the latest lines from forwarded database logs.
 
+## Alerts
+
+`alerts.mjs` (from Ibn Majid) imports a platform's alert rules: one OpenObserve
+alert per `.json` file (the body of `POST /api/v2/{org}/alerts`), each replacing
+any alert with the same name, all notifying one webhook destination that the
+script creates or updates (`OBS_ALERT_DESTINATION`, `OBS_ALERT_WEBHOOK_URL`).
+`--verify` runs every alert's SQL; `--fire` also sends each alert once and waits
+for it to reach the script's own receiver, which checks the whole path from
+OpenObserve to the webhook.
+
+```bash
+OBS_ALERT_DESTINATION=majid-alerts node node_modules/bayt-al-hikma/infra/observability/alerts.mjs infra/observability/alerts --fire
+node node_modules/bayt-al-hikma/infra/observability/alerts.mjs listen   # print notifications in development
+```
+
+By default notifications go to `http://host.docker.internal:9099/openobserve`,
+the `listen` receiver on the host. OpenObserve refuses webhooks to private
+addresses unless their host is allowed, so the compose file allows
+`host.docker.internal` (`OBS_ALERT_HOSTS`) and maps it to the host. In production
+point `OBS_ALERT_WEBHOOK_URL` at the team's paging or chat webhook.
+
+For a SQL alert OpenObserve counts the rows the query returns, so put the
+condition in the query (`HAVING count(*) >= 10`, or a `GROUP BY` that returns a
+row per offender) and keep `trigger_condition.threshold` at 1. Ibn Majid's
+`infra/observability/alerts/` is the pattern.
+
 Swapping OpenObserve for the Grafana stack later changes `collector.yaml`
 only; apps keep sending OTLP.
