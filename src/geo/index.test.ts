@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  normalizePolygon,
+  polygonCrossesAntimeridian,
+  unwrapPolygon,
   bboxAreaSqDeg,
   bboxCenter,
   bboxContains,
@@ -155,5 +158,69 @@ describe("pointInPolygon", () => {
     expect(pointInPolygon({ lat: 2, lon: 2 }, square)).toBe(true);
     expect(pointInPolygon({ lat: 5, lon: 5 }, square)).toBe(false);
     expect(pointInPolygon({ lat: 20, lon: 2 }, square)).toBe(false);
+  });
+});
+
+describe("polygons across the antimeridian", () => {
+  const ring: [number, number][] = [
+    [179, -1],
+    [-179, -1],
+    [-179, 1],
+    [179, 1],
+    [179, -1],
+  ];
+  const pacific = { type: "Polygon" as const, coordinates: [ring] };
+  it("tells a crossing polygon from a wide one", () => {
+    expect(polygonCrossesAntimeridian(pacific)).toBe(true);
+    expect(
+      polygonCrossesAntimeridian({
+        type: "Polygon",
+        coordinates: [
+          [
+            [-170, 0],
+            [170, 0],
+            [170, 1],
+            [-170, 1],
+            [-170, 0],
+          ],
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      polygonCrossesAntimeridian({
+        type: "Polygon",
+        coordinates: [
+          [
+            [-90, 0],
+            [80, 0],
+            [80, 1],
+            [-90, 1],
+            [-90, 0],
+          ],
+        ],
+      }),
+    ).toBe(false);
+  });
+  it("unwraps to 0..360 and normalizes back", () => {
+    expect(unwrapPolygon(pacific).coordinates[0]![1]).toEqual([181, -1]);
+    expect(
+      normalizePolygon({
+        type: "Polygon",
+        coordinates: [
+          [
+            [179, -1],
+            [181, -1],
+            [181, 1],
+            [179, 1],
+            [179, -1],
+          ],
+        ],
+      }),
+    ).toEqual(pacific);
+  });
+  it("tests points on either side", () => {
+    expect(pointInPolygon({ lat: 0, lon: -179.9 }, pacific)).toBe(true);
+    expect(pointInPolygon({ lat: 0, lon: 179.9 }, pacific)).toBe(true);
+    expect(pointInPolygon({ lat: 0, lon: 0 }, pacific)).toBe(false);
   });
 });

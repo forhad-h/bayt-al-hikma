@@ -12,7 +12,7 @@
  * BIGINT with `cellToBigInt`) and `covering.resolution` next to the polygon
  * so the index can be rebuilt without recomputing the covering.
  */
-import { pointInPolygon, type GeoJsonPolygon, type LatLon } from "../geo/index.js";
+import { pointInPolygon, unwrapPolygon, type GeoJsonPolygon, type LatLon } from "../geo/index.js";
 import { latLngToCell, polygonCovering, type H3Cell } from "../h3/index.js";
 
 /** The finest resolution a covering uses (city-block scale, as `tracks.h3_cell`). */
@@ -30,7 +30,8 @@ const RES7_CELL_KM2 = 5.16;
 
 /** Rough area of the polygon's bounding box, km². */
 function bboxAreaKm2(polygon: GeoJsonPolygon): number {
-  const ring = polygon.coordinates[0] ?? [];
+  // Across the antimeridian, measure in 0..360 so the box isn't the whole world.
+  const ring = unwrapPolygon(polygon).coordinates[0] ?? [];
   const lons = ring.map((p) => p[0]);
   const lats = ring.map((p) => p[1]);
   const midLat = ((Math.min(...lats) + Math.max(...lats)) / 2) * (Math.PI / 180);
