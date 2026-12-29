@@ -169,3 +169,11 @@ export function bearerToken(header: string | undefined): string | null {
 export function hasAnyRole(identity: Identity, roles: readonly string[]): boolean {
   return roles.length === 0 || roles.some((r) => identity.roles.includes(r));
 }
+
+export {
+  SocketAuth,
+  SocketCloseCodes,
+  type SignInResult,
+  type SocketAuthMode,
+  type SocketAuthOptions,
+} from "./socket.js";

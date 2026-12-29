@@ -31,7 +31,7 @@ import { LamportClock, stableJson } from "bayt-al-hikma/crdt";
 import { OutboxRelay, encodeMarker, type OutboxStore, type OutboxSink } from "bayt-al-hikma/outbox";
 import { canRead, highestClassification } from "bayt-al-hikma/classification";
 import { auditHash, verifyAuditChain } from "bayt-al-hikma/audit";
-import { bearerToken, identityFromClaims } from "bayt-al-hikma/auth";
+import { SocketAuth, bearerToken, identityFromClaims } from "bayt-al-hikma/auth";
 import { createTestIssuer } from "bayt-al-hikma/auth/testing";
 import { oidcClientSettings, safeReturnTo } from "bayt-al-hikma/auth-browser";
 import { EndpointPool, mirrorMaker2Properties, regionalTopics } from "bayt-al-hikma/failover";
@@ -66,6 +66,7 @@ const out = [
   (await auditHash(null, { a: 1 })).length,
   (await verifyAuditChain([])).ok,
   bearerToken("Bearer x"),
+  new SocketAuth({ mode: "off", close: () => undefined }).allowed,
   oidcClientSettings({ issuer: "http://kc/realms/x", clientId: "web", origin: "http://localhost" }).redirect_uri,
   safeReturnTo("//x"),
   identityFromClaims({ sub: "a", exp: 1 }).username,
