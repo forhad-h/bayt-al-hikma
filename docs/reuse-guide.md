@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2026-12-29, package version 0.16.0 (0.16.0 adds `/auth-browser`, the browser
+Status: 2026-12-29, package version 0.17.0 (0.17.0 makes `/geo` and `/geofence` read
+polygons across the antimeridian: `polygonCrossesAntimeridian`, `unwrapPolygon`,
+`normalizePolygon`, and point-in-polygon and coverings that hold on both sides of 180°,
+from Ibn Majid; 0.16.0 added `/auth-browser`, the browser
 side of sign-in from Nizam al-Mulk's AuthProvider without React, first used by Ibn
 Majid's map; 0.15.0 added `/auth`, OIDC access token
 checks moved from Nizam al-Mulk's operator sign-in and made general, first used by Ibn

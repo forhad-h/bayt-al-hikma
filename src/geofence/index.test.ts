@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { GeoJsonPolygon } from "../geo/index.js";
 import { getResolution, latLngToCell } from "./../h3/index.js";
 
-import { GeofenceIndex, coveringFor, MAX_COVERING_CELLS } from "./index.js";
+import {
+  GeofenceIndex,
+  coveringFor,
+  MAX_COVERING_CELLS,
+  MAX_COVERING_RESOLUTION,
+} from "./index.js";
 
 function box(minLon: number, minLat: number, maxLon: number, maxLat: number): GeoJsonPolygon {
   return {
@@ -117,5 +122,54 @@ describe("GeofenceIndex", () => {
       }
     }
     expect(hits).toBe(expected);
+  });
+});
+
+describe("geofences across the antimeridian", () => {
+  // 2° wide around 180°, written the shorter way round (179 to -179), as H3 reads it.
+  const pacific = {
+    type: "Polygon" as const,
+    coordinates: [
+      [
+        [179, -1],
+        [-179, -1],
+        [-179, 1],
+        [179, 1],
+        [179, -1],
+      ],
+    ] as [number, number][][],
+  };
+
+  it("holds points on both sides of 180° and nothing far away", () => {
+    const index = new GeofenceIndex([
+      { id: "pacific", polygon: pacific, covering: coveringFor(pacific) },
+    ]);
+    expect(index.containing({ lat: 0, lon: 179.5 })).toEqual(["pacific"]);
+    expect(index.containing({ lat: 0, lon: -179.5 })).toEqual(["pacific"]);
+    expect(index.containing({ lat: 0, lon: 180 })).toEqual(["pacific"]);
+    expect(index.containing({ lat: 0, lon: 0 })).toEqual([]);
+    expect(index.containing({ lat: 0, lon: 178.5 })).toEqual([]);
+    expect(index.containing({ lat: 2, lon: 179.5 })).toEqual([]);
+  });
+
+  it("covers a strip about 2° wide, not the whole world", () => {
+    const c = coveringFor(pacific);
+    const same = {
+      type: "Polygon" as const,
+      coordinates: [
+        [
+          [10, -1],
+          [12, -1],
+          [12, 1],
+          [10, 1],
+          [10, -1],
+        ],
+      ] as [number, number][][],
+    };
+    const ref = coveringFor(same);
+    expect(c.resolution).toBe(ref.resolution);
+    expect(c.resolution).toBeLessThanOrEqual(MAX_COVERING_RESOLUTION);
+    expect(c.cells.length).toBeGreaterThan(ref.cells.length * 0.8);
+    expect(c.cells.length).toBeLessThan(ref.cells.length * 1.5); // a superset filter; the polygon test decides
   });
 });

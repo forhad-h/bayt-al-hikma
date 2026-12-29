@@ -288,11 +288,53 @@ export interface GeoJsonPolygon {
 }
 
 /**
+ * True when an edge of the polygon spans more than 180° of longitude: read as
+ * crossing the antimeridian (RFC 7946 §3.1.9 asks writers to split such shapes;
+ * like H3, this module instead takes every edge as the shorter way round).
+ */
+export function polygonCrossesAntimeridian(polygon: GeoJsonPolygon): boolean {
+  return polygon.coordinates.some((ring) =>
+    ring.some((p, i) => i > 0 && Math.abs(p[0] - ring[i - 1]![0]) > 180),
+  );
+}
+
+/** The same polygon with every longitude in -180..180 (input may use 0..360). */
+export function normalizePolygon(polygon: GeoJsonPolygon): GeoJsonPolygon {
+  return {
+    type: "Polygon",
+    coordinates: polygon.coordinates.map((ring) =>
+      ring.map(([lon, lat]) => [normalizeLon(lon), lat] as GeoJsonPosition),
+    ),
+  };
+}
+
+/**
+ * The polygon with longitudes shifted to 0..360 when it crosses the
+ * antimeridian, so plain lon/lat geometry works on it; unchanged otherwise.
+ */
+export function unwrapPolygon(polygon: GeoJsonPolygon): GeoJsonPolygon {
+  if (!polygonCrossesAntimeridian(polygon)) return polygon;
+  return {
+    type: "Polygon",
+    coordinates: polygon.coordinates.map((ring) =>
+      ring.map(([lon, lat]) => [lon < 0 ? lon + 360 : lon, lat] as GeoJsonPosition),
+    ),
+  };
+}
+
+/**
  * True when the point lies inside the polygon (outer ring minus holes), by
  * ray casting in plain lon/lat. Good for the small, non-polar shapes
- * geofences are; use PostGIS for exact geodesic answers.
+ * geofences are; use PostGIS for exact geodesic answers. A polygon across the
+ * antimeridian (an edge spanning more than 180°) is tested in 0..360.
  */
 export function pointInPolygon(point: LatLon, polygon: GeoJsonPolygon): boolean {
+  if (polygonCrossesAntimeridian(polygon)) {
+    return pointInPolygon(
+      { lat: point.lat, lon: point.lon < 0 ? point.lon + 360 : point.lon },
+      unwrapPolygon(polygon),
+    );
+  }
   const [outer, ...holes] = polygon.coordinates;
   if (!outer || !inRing(point, outer)) return false;
   return !holes.some((hole) => inRing(point, hole));
