@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2026-12-29, package version 0.17.0 (0.17.0 makes `/geo` and `/geofence` read
+Status: 2026-12-29, package version 0.18.0 (0.18.0 adds `SocketAuth` to `/auth`:
+sign-in on a WebSocket feed by a token in the first message, renewed before it
+expires, with `off`, `optional` and `required` modes, from Ibn Majid's live map;
+0.17.0 made `/geo` and `/geofence` read
 polygons across the antimeridian: `polygonCrossesAntimeridian`, `unwrapPolygon`,
 `normalizePolygon`, and point-in-polygon and coverings that hold on both sides of 180°,
 from Ibn Majid; 0.16.0 added `/auth-browser`, the browser
