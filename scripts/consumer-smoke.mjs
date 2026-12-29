@@ -33,6 +33,7 @@ import { canRead, highestClassification } from "bayt-al-hikma/classification";
 import { auditHash, verifyAuditChain } from "bayt-al-hikma/audit";
 import { bearerToken, identityFromClaims } from "bayt-al-hikma/auth";
 import { createTestIssuer } from "bayt-al-hikma/auth/testing";
+import { oidcClientSettings, safeReturnTo } from "bayt-al-hikma/auth-browser";
 import { EndpointPool, mirrorMaker2Properties, regionalTopics } from "bayt-al-hikma/failover";
 import { formatAltitude } from "bayt-al-hikma/format";
 
@@ -65,6 +66,8 @@ const out = [
   (await auditHash(null, { a: 1 })).length,
   (await verifyAuditChain([])).ok,
   bearerToken("Bearer x"),
+  oidcClientSettings({ issuer: "http://kc/realms/x", clientId: "web", origin: "http://localhost" }).redirect_uri,
+  safeReturnTo("//x"),
   identityFromClaims({ sub: "a", exp: 1 }).username,
   (await (await createTestIssuer()).verifier("test-api").verify(await (await createTestIssuer()).token()).catch(() => "refused")) === "refused",
   new EndpointPool([{ name: "a", url: "http://a" }], { check: async () => true }).current().name,

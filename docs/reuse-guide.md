@@ -1,6 +1,8 @@
 # Reuse guide
 
-Status: 2026-12-25, package version 0.15.0 (0.15.0 adds `/auth`, OIDC access token
+Status: 2026-12-29, package version 0.16.0 (0.16.0 adds `/auth-browser`, the browser
+side of sign-in from Nizam al-Mulk's AuthProvider without React, first used by Ibn
+Majid's map; 0.15.0 added `/auth`, OIDC access token
 checks moved from Nizam al-Mulk's operator sign-in and made general, first used by Ibn
 Majid's query API; 0.14.0 added `infra/observability/alerts.mjs`,
 an OpenObserve alert importer with a webhook receiver for development, from Ibn Majid;
