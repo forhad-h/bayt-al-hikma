@@ -1,6 +1,10 @@
 # Reuse guide
 
-Status: 2026-12-30, package version 0.19.0 (0.19.0 adds `OtlpLogStream` to
+Status: 2026-12-30, package version 0.21.0 (0.21.0 adds `copySchemas` and
+`lookup` to `/schema-registry`: one region's registry copied into the others with
+the same schema ids, from Ibn Majid; 0.20.0 added `compareVersions` and
+`supersedes` to `/failover`, last-writer-wins for records every region may
+change, from Ibn Majid; 0.19.0 added `OtlpLogStream` to
 `/telemetry-node`: a service's pino log lines shipped to the Collector as OTLP/HTTP
 JSON beside stdout, no logs SDK, so alerts can watch application logs, from Ibn
 Majid; 0.18.0 added `SocketAuth` to `/auth`:
