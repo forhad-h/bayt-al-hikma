@@ -119,3 +119,11 @@ export function startTelemetry(
     },
   };
 }
+
+export {
+  OtlpLogStream,
+  severityOf,
+  toLogRecord,
+  type OtlpLogStats,
+  type OtlpLogStreamOptions,
+} from "./logs.js";

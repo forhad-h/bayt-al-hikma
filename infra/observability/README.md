@@ -26,7 +26,9 @@ include:
 Set `OBS_PLATFORM` (the namespace for forwarded logs) and, if the defaults
 clash, the `OBS_*_PORT` variables. Point services at the Collector with
 `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` and start the SDK with
-`bayt-al-hikma/telemetry-node`. To forward a container's logs, give it Docker's
+`bayt-al-hikma/telemetry-node`; its `OtlpLogStream` sends a service's own log lines
+(pino JSON, beside stdout) to `/v1/logs`, where they land in the `default` logs
+stream with `severity`, `body` and `service_name`. To forward a container's logs, give it Docker's
 fluentd log driver:
 
 ```yaml
