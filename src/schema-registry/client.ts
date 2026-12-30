@@ -2,7 +2,9 @@
  * A small client for the Confluent schema registry REST API, which Redpanda,
  * Confluent and Apicurio (in compatibility mode) all serve. It covers what a
  * service needs at startup and what CI needs to guard a contract: register,
- * check compatibility, set a subject's compatibility level, fetch by id.
+ * check compatibility, set a subject's compatibility level, fetch by id, and
+ * what copying one registry into another needs (list, read and import versions
+ * with their ids; see copy.ts).
  * Uses the global `fetch`; no dependencies.
  */
 export type SchemaType = "PROTOBUF" | "AVRO" | "JSON";
@@ -33,6 +35,15 @@ export interface CompatibilityResult {
   /** The registry's reasons, when it gives them (Redpanda and Confluent with `verbose=true`). */
   readonly messages: readonly string[];
 }
+
+/** One registered version of a subject, with the global id it was given. */
+export interface SubjectVersion extends SchemaInput {
+  readonly subject: string;
+  readonly version: number;
+  readonly id: number;
+}
+
+export type RegistryMode = "READWRITE" | "READONLY" | "IMPORT";
 
 export class SchemaRegistryError extends Error {
   constructor(
@@ -152,6 +163,92 @@ export class SchemaRegistryClient {
       if (error instanceof SchemaRegistryError && error.status === 404) return [];
       throw error;
     }
+  }
+
+  /** Every subject in the registry. */
+  async listSubjects(): Promise<string[]> {
+    return this.request<string[]>("GET", "/subjects");
+  }
+
+  /** One version of a subject (or its latest), with its global id. */
+  async getVersion(
+    subject: string,
+    version: number | "latest" = "latest",
+  ): Promise<SubjectVersion> {
+    const body = await this.request<{
+      subject: string;
+      version: number;
+      id: number;
+      schema: string;
+      schemaType?: SchemaType;
+      references?: SchemaReference[];
+    }>("GET", `/subjects/${enc(subject)}/versions/${version}`);
+    return {
+      subject: body.subject,
+      version: body.version,
+      id: body.id,
+      schema: body.schema,
+      schemaType: body.schemaType ?? "AVRO",
+      references: body.references ?? [],
+    };
+  }
+
+  /**
+   * Finds a schema already registered under a subject, without registering it:
+   * its id and version, or undefined when the subject doesn't hold it.
+   */
+  async lookup(
+    subject: string,
+    input: SchemaInput,
+  ): Promise<{ id: number; version: number } | undefined> {
+    try {
+      const body = await this.request<{ id: number; version: number }>(
+        "POST",
+        `/subjects/${enc(subject)}`,
+        toBody(input),
+      );
+      return { id: body.id, version: body.version };
+    } catch (error) {
+      if (error instanceof SchemaRegistryError && error.status === 404) return undefined;
+      throw error;
+    }
+  }
+
+  /**
+   * Registers a schema with the id and version another registry gave it, so
+   * records written against either registry carry the same id. Redpanda takes an
+   * explicit id as it is; Confluent only with the subject in IMPORT mode
+   * (`setMode`). Returns the id the registry kept.
+   */
+  async importVersion(
+    subject: string,
+    input: SchemaInput & { id: number; version: number },
+  ): Promise<number> {
+    const body = await this.request<{ id: number }>("POST", `/subjects/${enc(subject)}/versions`, {
+      ...toBody(input),
+      id: input.id,
+      version: input.version,
+    });
+    return body.id;
+  }
+
+  /** The compatibility level set on this subject itself, or undefined when it follows the global one. */
+  async getSubjectCompatibility(subject: string): Promise<CompatibilityLevel | undefined> {
+    try {
+      const body = await this.request<{
+        compatibilityLevel?: CompatibilityLevel;
+        compatibility?: CompatibilityLevel;
+      }>("GET", `/config/${enc(subject)}`);
+      return body.compatibilityLevel ?? body.compatibility;
+    } catch (error) {
+      if (error instanceof SchemaRegistryError && error.status === 404) return undefined;
+      throw error;
+    }
+  }
+
+  /** Sets a subject's mode (Confluent needs IMPORT for `importVersion`). */
+  async setMode(subject: string, mode: RegistryMode): Promise<void> {
+    await this.request("PUT", `/mode/${enc(subject)}`, { mode });
   }
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
