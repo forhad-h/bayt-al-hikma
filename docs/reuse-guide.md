@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2026-12-29, package version 0.18.0 (0.18.0 adds `SocketAuth` to `/auth`:
+Status: 2026-12-30, package version 0.19.0 (0.19.0 adds `OtlpLogStream` to
+`/telemetry-node`: a service's pino log lines shipped to the Collector as OTLP/HTTP
+JSON beside stdout, no logs SDK, so alerts can watch application logs, from Ibn
+Majid; 0.18.0 added `SocketAuth` to `/auth`:
 sign-in on a WebSocket feed by a token in the first message, renewed before it
 expires, with `off`, `optional` and `required` modes, from Ibn Majid's live map;
 0.17.0 made `/geo` and `/geofence` read
