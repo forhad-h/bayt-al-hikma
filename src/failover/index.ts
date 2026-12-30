@@ -11,6 +11,9 @@
  * copies the named topics between every pair of regions (active-active), and
  * `regionalTopics` lists the topics a consumer in one region reads: its own and the
  * copies of the other regions' (`<region>.<topic>`, MirrorMaker 2's default naming).
+ *
+ * Records every region may change: `compareVersions` and `supersedes` decide which
+ * change wins (last writer wins, ties to the larger region name).
  */
 
 /** One regional endpoint. Lower `priority` is preferred; ties keep list order. */
@@ -398,4 +401,40 @@ export function mirrorMaker2Properties(t: MirrorTopology): string {
   const extra = Object.entries(t.extra ?? {});
   if (extra.length) lines.push("", ...extra.map(([k, v]) => `${k} = ${v}`));
   return `${lines.join("\n")}\n`;
+}
+
+/**
+ * Last-writer-wins for records every region may change (active-active): each change
+ * carries the time it was made and the region that made it, and a region applies a
+ * change it receives only when it is newer than the last one it applied or made for
+ * that record. Ties on time go to the larger region name, so every region picks the
+ * same winner whatever order the changes arrive in. A delete is a change too: keep
+ * its version (a tombstone), or a late copy of an older update brings the record back.
+ */
+export interface ChangeVersion {
+  /** When the change was made: an ISO 8601 time or epoch milliseconds. */
+  at: string | number | Date;
+  /** The region that made it. */
+  origin: string;
+}
+
+function epochMs(at: ChangeVersion["at"]): number {
+  const ms = at instanceof Date ? at.getTime() : typeof at === "number" ? at : Date.parse(at);
+  if (!Number.isFinite(ms)) throw new Error(`not a time: ${String(at)}`);
+  return ms;
+}
+
+/** Negative when `a` is older than `b`, positive when newer, 0 for the same version. */
+export function compareVersions(a: ChangeVersion, b: ChangeVersion): number {
+  const d = epochMs(a.at) - epochMs(b.at);
+  if (d !== 0) return d;
+  return a.origin < b.origin ? -1 : a.origin > b.origin ? 1 : 0;
+}
+
+/** Whether `incoming` should replace what was last applied (`current`; none applies anything). */
+export function supersedes(
+  incoming: ChangeVersion,
+  current: ChangeVersion | null | undefined,
+): boolean {
+  return !current || compareVersions(incoming, current) > 0;
 }

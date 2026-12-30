@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   AllEndpointsFailed,
+  compareVersions,
+  supersedes,
   EndpointPool,
   httpHealthCheck,
   mirrorMaker2Properties,
@@ -226,5 +228,21 @@ describe("MirrorMaker 2", () => {
     expect(() => mirrorMaker2Properties({ clusters: { a: "x", b: "y" }, topics: [] })).toThrow(
       /topic/,
     );
+  });
+});
+
+describe("last-writer-wins versions", () => {
+  it("orders by time, then by region name, the same in every region", () => {
+    const a = { at: "2026-12-30T10:00:00.000Z", origin: "eu" };
+    const b = { at: "2026-12-30T10:00:00.001Z", origin: "ap" };
+    expect(compareVersions(a, b)).toBeLessThan(0);
+    expect(supersedes(b, a)).toBe(true);
+    expect(supersedes(a, b)).toBe(false);
+    const tie = { at: Date.parse(a.at), origin: "us" };
+    expect(compareVersions(tie, a)).toBeGreaterThan(0);
+    expect(compareVersions(a, { at: new Date(a.at), origin: "eu" })).toBe(0);
+    expect(supersedes(a, { ...a })).toBe(false);
+    expect(supersedes(a, null)).toBe(true);
+    expect(() => compareVersions({ at: "yesterday", origin: "eu" }, a)).toThrow(/not a time/);
   });
 });
