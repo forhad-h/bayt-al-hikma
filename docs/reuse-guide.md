@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2026-12-31, package version 0.22.0 (0.22.0 adds `mergeFieldVersions`,
+Status: 2026-12-31, package version 0.23.0 (0.23.0 adds `registerInBlock` and
+`idBlock` to `/schema-registry`: each region registers schemas with ids from its own
+block, so any region can take over registering when the preferred one is gone,
+from Ibn Majid; 0.22.0 added `mergeFieldVersions`,
 `newestVersion` and `changedFields` to `/failover`: last writer wins field by
 field, so changes to different fields made in two regions at once both survive,
 from Ibn Majid; 0.21.0 added `copySchemas` and
