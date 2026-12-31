@@ -4,15 +4,23 @@
  * the other registry resolves to the same schema. The source is the one place
  * schemas are registered; copies are kept in step by calling this on a timer.
  * Never overwrites: a target version that differs from the source's is reported
- * as a conflict and left alone.
+ * as a conflict and left alone, unless `settle` is set (see settle.ts).
  */
 import { SchemaRegistryClient, SchemaRegistryError, type SubjectVersion } from "./client.js";
+import { isSettlingSubject, settleSubject, type SettledSubject } from "./settle.js";
 
 export interface CopySchemasOptions {
   /** Only these subjects (default: every subject in the source). */
   readonly subjects?: readonly string[];
   /** Put each subject in IMPORT mode while copying (Confluent needs it; Redpanda doesn't). */
   readonly importMode?: boolean;
+  /**
+   * When a version differs (two registries registered apart), rewrite the
+   * target's subject to the merged history instead of reporting a conflict
+   * (`settleSubject`). Every registry copying from every other with this set ends
+   * with the same history. Redpanda's registry.
+   */
+  readonly settle?: boolean;
 }
 
 export interface SchemaConflict {
@@ -31,6 +39,8 @@ export interface CopySchemasResult {
   /** Subjects whose compatibility level was set on the target. */
   readonly compatibility: readonly string[];
   readonly conflicts: readonly SchemaConflict[];
+  /** Subjects rewritten to the merged history (with `settle`). */
+  readonly settled?: readonly SettledSubject[];
 }
 
 const sameSchema = (a: SubjectVersion, b: SubjectVersion): boolean =>
@@ -44,8 +54,12 @@ export async function copySchemas(
   const copied: { subject: string; version: number; id: number }[] = [];
   const compatibility: string[] = [];
   const conflicts: SchemaConflict[] = [];
+  const settled: SettledSubject[] = [];
   let unchanged = 0;
-  const subjects = opts.subjects ?? (await source.listSubjects());
+  // A subject held only while another registry settles (settle.ts) isn't copied.
+  const subjects = (opts.subjects ?? (await source.listSubjects())).filter(
+    (s) => !isSettlingSubject(s),
+  );
   for (const subject of subjects) {
     const versions = await source.listVersions(subject);
     if (versions.length === 0) continue;
@@ -62,7 +76,11 @@ export async function copySchemas(
         if (held.has(version)) {
           const have = await target.getVersion(subject, version);
           if (sameSchema(want, have)) unchanged += 1;
-          else
+          else if (opts.settle) {
+            const done = await settleSubject(source, target, subject);
+            if (done) settled.push(done);
+            break;
+          } else
             conflicts.push({
               subject,
               version,
@@ -100,5 +118,7 @@ export async function copySchemas(
       if (imported) await target.setMode(subject, "READWRITE");
     }
   }
-  return { copied, unchanged, compatibility, conflicts };
+  return opts.settle
+    ? { copied, unchanged, compatibility, conflicts, settled }
+    : { copied, unchanged, compatibility, conflicts };
 }

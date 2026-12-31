@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2026-12-31, package version 0.23.0 (0.23.0 adds `registerInBlock` and
+Status: 2027-01-01, package version 0.24.0 (0.24.0 adds `settleSubject`,
+`mergeHistories` and `copySchemas`' `settle` option to `/schema-registry`: two
+regions cut off from each other that registered different versions of one subject
+end with the same history, every schema keeping its id, from Ibn Majid; 0.23.0 added `registerInBlock` and
 `idBlock` to `/schema-registry`: each region registers schemas with ids from its own
 block, so any region can take over registering when the preferred one is gone,
 from Ibn Majid; 0.22.0 added `mergeFieldVersions`,
