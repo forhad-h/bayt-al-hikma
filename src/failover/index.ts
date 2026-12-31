@@ -13,7 +13,8 @@
  * copies of the other regions' (`<region>.<topic>`, MirrorMaker 2's default naming).
  *
  * Records every region may change: `compareVersions` and `supersedes` decide which
- * change wins (last writer wins, ties to the larger region name).
+ * change wins (last writer wins, ties to the larger region name), for a whole
+ * record or, with `mergeFieldVersions`, field by field.
  */
 
 /** One regional endpoint. Lower `priority` is preferred; ties keep list order. */
@@ -437,4 +438,59 @@ export function supersedes(
   current: ChangeVersion | null | undefined,
 ): boolean {
   return !current || compareVersions(incoming, current) > 0;
+}
+
+/**
+ * Field-level last writer wins, for records whose fields different regions may
+ * change at once (one region renames a geofence while another switches it off:
+ * both changes survive). Each field carries the version of the last change to it.
+ */
+export type FieldVersions = Record<string, ChangeVersion>;
+
+/**
+ * Which fields of an incoming copy to take: those whose version is newer than
+ * this side's version of the same field. A field this side has no version for
+ * counts as `localDefault` (the whole record's version, say, for records
+ * written before fields had versions), or as never written when that is null.
+ * A field the incoming copy has no version for is never taken. Returns the
+ * fields to take and the merged versions.
+ */
+export function mergeFieldVersions(
+  local: FieldVersions,
+  incoming: FieldVersions,
+  localDefault: ChangeVersion | null = null,
+): { take: string[]; versions: FieldVersions } {
+  const versions: FieldVersions = { ...local };
+  const take: string[] = [];
+  for (const [field, version] of Object.entries(incoming)) {
+    if (supersedes(version, local[field] ?? localDefault)) {
+      take.push(field);
+      versions[field] = version;
+    }
+  }
+  return { take: take.sort(), versions };
+}
+
+/** The newest of a set of field versions (null for none). */
+export function newestVersion(versions: FieldVersions): ChangeVersion | null {
+  let newest: ChangeVersion | null = null;
+  for (const v of Object.values(versions))
+    if (!newest || compareVersions(v, newest) > 0) newest = v;
+  return newest;
+}
+
+/**
+ * The fields whose values differ between two flat records (compared as JSON, so
+ * nested objects and arrays compare by content). A field present on one side
+ * only counts as changed.
+ */
+export function changedFields(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): string[] {
+  const out: string[] = [];
+  for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null)) out.push(k);
+  }
+  return out.sort();
 }

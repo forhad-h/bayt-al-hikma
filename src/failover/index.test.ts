@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   AllEndpointsFailed,
+  changedFields,
   compareVersions,
+  mergeFieldVersions,
+  newestVersion,
   supersedes,
   EndpointPool,
   httpHealthCheck,
@@ -244,5 +247,48 @@ describe("last-writer-wins versions", () => {
     expect(supersedes(a, { ...a })).toBe(false);
     expect(supersedes(a, null)).toBe(true);
     expect(() => compareVersions({ at: "yesterday", origin: "eu" }, a)).toThrow(/not a time/);
+  });
+});
+
+describe("field-level last writer wins", () => {
+  const v = (at: number, origin: string) => ({ at, origin });
+
+  it("takes only the fields the incoming copy changed more recently", () => {
+    // Both regions start from the record created in a at t=100; a renames at 200
+    // while b switches it off at 210.
+    const created = { name: v(100, "a"), active: v(100, "a"), polygon: v(100, "a") };
+    const inA = { ...created, name: v(200, "a") };
+    const inB = { ...created, active: v(210, "b") };
+    const atB = mergeFieldVersions(inB, inA);
+    expect(atB.take).toEqual(["name"]);
+    const atA = mergeFieldVersions(inA, inB);
+    expect(atA.take).toEqual(["active"]);
+    // Whatever the order, both end with the same versions.
+    expect(atA.versions).toEqual(atB.versions);
+    expect(newestVersion(atA.versions)).toEqual(v(210, "b"));
+  });
+
+  it("settles the same field changed at once by the larger region name", () => {
+    expect(mergeFieldVersions({ name: v(5, "a") }, { name: v(5, "b") }).take).toEqual(["name"]);
+    expect(mergeFieldVersions({ name: v(5, "b") }, { name: v(5, "a") }).take).toEqual([]);
+  });
+
+  it("compares a field this side never versioned with the record's version, and never takes an unversioned incoming field", () => {
+    const local = {}; // a record written before fields had versions, last changed at 50
+    const r = mergeFieldVersions(local, { name: v(60, "a"), rules: v(40, "a") }, v(50, "b"));
+    expect(r.take).toEqual(["name"]);
+    expect(r.versions).toEqual({ name: v(60, "a") });
+    expect(mergeFieldVersions({}, { name: v(1, "a") }).take).toEqual(["name"]);
+    expect(newestVersion({})).toBeNull();
+  });
+
+  it("lists changed fields, comparing nested values by content", () => {
+    expect(
+      changedFields(
+        { name: "Depot", polygon: { c: [[1, 2]] }, active: true, gone: 1 },
+        { name: "Depot", polygon: { c: [[1, 3]] }, active: true, added: 2 },
+      ),
+    ).toEqual(["added", "gone", "polygon"]);
+    expect(changedFields({ a: { x: 1 } }, { a: { x: 1 } })).toEqual([]);
   });
 });
