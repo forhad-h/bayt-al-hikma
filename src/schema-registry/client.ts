@@ -222,14 +222,51 @@ export class SchemaRegistryClient {
    */
   async importVersion(
     subject: string,
-    input: SchemaInput & { id: number; version: number },
+    input: SchemaInput & { id?: number; version: number },
   ): Promise<number> {
     const body = await this.request<{ id: number }>("POST", `/subjects/${enc(subject)}/versions`, {
       ...toBody(input),
-      id: input.id,
+      ...(input.id === undefined ? {} : { id: input.id }),
       version: input.version,
     });
     return body.id;
+  }
+
+  /**
+   * Deletes one version of a subject for good (soft, then permanent, as the
+   * registry requires). The schema's id stays resolvable while another subject
+   * holds the same schema.
+   */
+  async deleteVersion(subject: string, version: number): Promise<void> {
+    await this.softThenPermanent(`/subjects/${enc(subject)}/versions/${version}`);
+  }
+
+  /** Deletes a whole subject for good. */
+  async deleteSubject(subject: string): Promise<void> {
+    await this.softThenPermanent(`/subjects/${enc(subject)}`);
+  }
+
+  /** Removes a subject's own compatibility level, so it follows the global one again. */
+  async clearSubjectCompatibility(subject: string): Promise<void> {
+    try {
+      await this.request("DELETE", `/config/${enc(subject)}`);
+    } catch (error) {
+      if (!(error instanceof SchemaRegistryError && error.status === 404)) throw error;
+    }
+  }
+
+  private async softThenPermanent(path: string): Promise<void> {
+    try {
+      await this.request("DELETE", path);
+    } catch (error) {
+      // Already soft-deleted (a run cut short): go on to the permanent delete.
+      if (!(error instanceof SchemaRegistryError && error.status === 404)) throw error;
+    }
+    try {
+      await this.request("DELETE", `${path}?permanent=true`);
+    } catch (error) {
+      if (!(error instanceof SchemaRegistryError && error.status === 404)) throw error;
+    }
   }
 
   /** The compatibility level set on this subject itself, or undefined when it follows the global one. */
