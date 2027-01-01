@@ -35,6 +35,7 @@ import { SocketAuth, bearerToken, identityFromClaims } from "bayt-al-hikma/auth"
 import { createTestIssuer } from "bayt-al-hikma/auth/testing";
 import { oidcClientSettings, safeReturnTo } from "bayt-al-hikma/auth-browser";
 import { EndpointPool, mirrorMaker2Properties, regionalTopics } from "bayt-al-hikma/failover";
+import { CoalescingSender } from "bayt-al-hikma/produce";
 import { formatAltitude } from "bayt-al-hikma/format";
 
 const box = toOpenSkyBox(parseBBox("-74.3,40.4,-73.6,41"));
@@ -73,6 +74,7 @@ const out = [
   (await (await createTestIssuer()).verifier("test-api").verify(await (await createTestIssuer()).token()).catch(() => "refused")) === "refused",
   new EndpointPool([{ name: "a", url: "http://a" }], { check: async () => true }).current().name,
   regionalTopics("t", "a", ["a", "b"]).length,
+  new CoalescingSender({ sendBatch: async () => undefined }).waiting,
   mirrorMaker2Properties({ clusters: { a: "x:9092", b: "y:9092" }, topics: ["t"] }).length > 0,
   highestClassification(["U", "S"]),
   formatAltitude(1000),
