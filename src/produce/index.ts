@@ -14,9 +14,9 @@
  */
 
 export interface ProducerMessage {
-  key?: string | Buffer | null;
-  value: string | Buffer | null;
-  headers?: Record<string, string | Buffer | undefined>;
+  key?: string | Uint8Array | null;
+  value: string | Uint8Array | null;
+  headers?: Record<string, string | Uint8Array | undefined>;
   partition?: number;
   timestamp?: string;
 }
