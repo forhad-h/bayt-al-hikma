@@ -94,11 +94,16 @@ export async function copySchemas(
           imported = true;
         }
         try {
+          // The target may already hold this schema, with this id, under another
+          // subject. Redpanda refuses the id again, even for the same schema ("Overwrite
+          // new schema with id 1 is not permitted"), but an import by version alone
+          // gives it the id it has. (Confluent's IMPORT mode takes the id as it is.)
+          const reuse = !opts.importMode && (await holdsSame(target, want.id, want));
           const id = await target.importVersion(subject, {
             schema: want.schema,
             schemaType: want.schemaType,
             references: want.references,
-            id: want.id,
+            ...(reuse ? {} : { id: want.id }),
             version: want.version,
           });
           if (id === want.id) copied.push({ subject, version, id });
@@ -121,4 +126,23 @@ export async function copySchemas(
   return opts.settle
     ? { copied, unchanged, compatibility, conflicts, settled }
     : { copied, unchanged, compatibility, conflicts };
+}
+
+/** Whether the registry already has `id` for this very schema (under any subject). */
+async function holdsSame(
+  registry: SchemaRegistryClient,
+  id: number,
+  schema: SubjectVersion,
+): Promise<boolean> {
+  try {
+    return sameSchema(schema, {
+      ...(await registry.getSchemaById(id)),
+      subject: schema.subject,
+      version: schema.version,
+      id,
+    });
+  } catch (error) {
+    if (error instanceof SchemaRegistryError && error.status === 404) return false;
+    throw error;
+  }
 }

@@ -34,7 +34,21 @@ function registry(opts: { explicitIds?: "always" | "import" } = {}) {
           : json(404, { error_code: 40401 });
       if (body.id !== undefined && opts.explicitIds === "import" && modes.get(m[1]!) !== "IMPORT")
         return json(422, { error_code: 42205, message: "Subject is not in import mode" });
-      const id = (body.id as number | undefined) ?? nextId++;
+      // Like Redpanda: an id it already uses isn't taken again, even for the same
+      // schema, and the same schema without an id gets the id it has.
+      const all = [...subjects.values()].flat();
+      if (
+        body.id !== undefined &&
+        opts.explicitIds !== "import" &&
+        all.some((v) => v.id === body.id)
+      )
+        return json(422, {
+          error_code: 42207,
+          message: `Overwrite new schema with id ${body.id as number} is not permitted.`,
+        });
+      const same =
+        body.id === undefined ? all.find((v) => v.schema === body.schema)?.id : undefined;
+      const id = (body.id as number | undefined) ?? same ?? nextId++;
       nextId = Math.max(nextId, id + 1);
       const version = (body.version as number | undefined) ?? vs.length + 1;
       vs.push({
@@ -45,6 +59,12 @@ function registry(opts: { explicitIds?: "always" | "import" } = {}) {
       });
       subjects.set(m[1]!, vs);
       return json(200, { id });
+    }
+    if ((m = path.match(/^\/schemas\/ids\/(\d+)$/))) {
+      const v = [...subjects.values()].flat().find((x) => x.id === Number(m![1]));
+      return v
+        ? json(200, { schema: v.schema, schemaType: v.schemaType })
+        : json(404, { error_code: 40403 });
     }
     if ((m = path.match(/^\/subjects\/([^/]+)\/versions\/(\d+|latest)$/))) {
       const vs = subjects.get(m[1]!) ?? [];
@@ -74,6 +94,17 @@ function registry(opts: { explicitIds?: "always" | "import" } = {}) {
 }
 
 describe("copySchemas", () => {
+  it("copies a schema two subjects share, keeping its one id in both", async () => {
+    const leader = registry();
+    const copy = registry();
+    const id = await leader.client.register("alerts-value", { schema: "shared" });
+    expect(await leader.client.register("dlq-value", { schema: "shared" })).toBe(id);
+    const result = await copySchemas(leader.client, copy.client);
+    expect(result.conflicts).toEqual([]);
+    expect(copy.subjects.get("alerts-value")!.map((v) => v.id)).toEqual([id]);
+    expect(copy.subjects.get("dlq-value")!.map((v) => v.id)).toEqual([id]);
+  });
+
   it("copies every version with its id and the subject's compatibility, then finds nothing to do", async () => {
     const leader = registry();
     const copy = registry();
