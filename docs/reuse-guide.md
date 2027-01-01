@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2027-01-02, package version 0.26.0 (0.26.0 fixes `registerInBlock` for a
+Status: 2027-01-02, package version 0.27.0 (0.27.0 fixes `copySchemas` for a
+schema the target already holds under another subject: it imports it by version
+alone, which keeps the id it has, where Redpanda refused the id again as an
+overwrite, from Ibn Majid; 0.26.0 fixed `registerInBlock` for a
 schema the registry already holds under another subject: it now gets the id the
 registry gives it there, where Redpanda refused the block's next id, and
 `idHeldElsewhere` finds that id, from Ibn Majid; 0.25.0 added `/produce` with
