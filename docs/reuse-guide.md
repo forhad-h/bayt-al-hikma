@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2027-01-01, package version 0.25.0 (0.25.0 adds `/produce` with
+Status: 2027-01-02, package version 0.26.0 (0.26.0 fixes `registerInBlock` for a
+schema the registry already holds under another subject: it now gets the id the
+registry gives it there, where Redpanda refused the block's next id, and
+`idHeldElsewhere` finds that id, from Ibn Majid; 0.25.0 added `/produce` with
 `CoalescingSender`: group commit for a producer that sends one request at a time,
 so HTTP requests publishing at once wait for at most two sends instead of queueing
 behind each other, from Ibn Majid; 0.24.0 added `settleSubject`,

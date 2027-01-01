@@ -36,10 +36,32 @@ export async function highestIdIn(registry: SchemaRegistryClient, block: IdBlock
 }
 
 /**
+ * The id the registry already gives this schema under another subject, if any. A
+ * registry keeps one id per schema, whichever subjects hold it: Redpanda's
+ * refuses the same schema with another explicit id ("Schema already registered
+ * with id 1 instead of input id 6"), and even with that id ("Overwrite new schema
+ * with id 1 is not permitted"), but a plain register gives it the id it has.
+ */
+export async function idHeldElsewhere(
+  registry: SchemaRegistryClient,
+  subject: string,
+  input: SchemaInput,
+): Promise<number | undefined> {
+  for (const other of await registry.listSubjects()) {
+    if (other === subject) continue;
+    const found = await registry.lookup(other, input);
+    if (found) return found.id;
+  }
+  return undefined;
+}
+
+/**
  * Registers a schema with an id from `block`: the id the subject already has for
- * it, or the next free one in the block as the subject's next version. The schema
- * must be compatible with the subject's latest version under the subject's level,
- * as a plain register would require. Retries when another writer took the id first.
+ * it, the id the registry already gives it under another subject (one id per
+ * schema), or else the next free one in the block, as the subject's next version.
+ * The schema must be compatible with the subject's latest version under the
+ * subject's level, as a plain register would require. Retries when another writer
+ * took the id first.
  */
 export async function registerInBlock(
   registry: SchemaRegistryClient,
@@ -60,6 +82,17 @@ export async function registerInBlock(
       );
     const versions = await registry.listVersions(subject);
     const version = versions.length === 0 ? 1 : Math.max(...versions) + 1;
+    const same = await idHeldElsewhere(registry, subject, input);
+    if (same !== undefined) {
+      // A plain register of a schema the registry holds gives it the id it has;
+      // an explicit id, even that one, is refused by Redpanda as an overwrite.
+      const id = await registry.register(subject, input);
+      if (id !== same)
+        throw new Error(
+          `${subject}: the registry gave the schema id ${id}, not the ${same} it holds it as`,
+        );
+      return id;
+    }
     const next = Math.max(await highestIdIn(registry, block), block.first - 1) + 1;
     if (next > block.last) throw new Error(`id block ${block.first}..${block.last} is full`);
     try {
