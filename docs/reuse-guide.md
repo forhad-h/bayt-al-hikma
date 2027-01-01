@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2027-01-01, package version 0.24.0 (0.24.0 adds `settleSubject`,
+Status: 2027-01-01, package version 0.25.0 (0.25.0 adds `/produce` with
+`CoalescingSender`: group commit for a producer that sends one request at a time,
+so HTTP requests publishing at once wait for at most two sends instead of queueing
+behind each other, from Ibn Majid; 0.24.0 added `settleSubject`,
 `mergeHistories` and `copySchemas`' `settle` option to `/schema-registry`: two
 regions cut off from each other that registered different versions of one subject
 end with the same history, every schema keeping its id, from Ibn Majid; 0.23.0 added `registerInBlock` and
@@ -171,6 +174,11 @@ Plans to change:
   `withFailover` for clients that move between regional gateways, and
   `mirrorMaker2Properties` / `regionalTopics` for active-active Kafka topics.
   Other platforms with regional deployments (al-Idrisi, Nizam) should start here.
+- **Ingest gateway (2027-01-01):** built `/produce` (0.25.0): `CoalescingSender`
+  wraps an idempotent kafkajs producer (`maxInFlightRequests: 1`). Requests that
+  arrive while a send is in flight go together in the next send, so a slow
+  acknowledgement no longer holds up every request queued behind it. Any platform
+  whose HTTP handlers each publish to Kafka should use it (al-Idrisi's ingest).
 
 ### Nizam al-Mulk (nizam-platform, pnpm, Bundler)
 
