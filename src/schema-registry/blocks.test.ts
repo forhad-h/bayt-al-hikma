@@ -42,9 +42,21 @@ function registry(opts: { incompatible?: boolean } = {}) {
               vs.map((v) => v.version),
             )
           : json(404, { error_code: 40401 });
-      const id = (body.id as number | undefined) ?? Math.max(0, ...byId.keys()) + 1;
-      if (byId.has(id) && byId.get(id) !== body.schema)
-        return json(409, { error_code: 42207, message: `id ${id} is taken` });
+      // Like Redpanda: one id per schema, which a plain register reuses; an
+      // explicit other id for a schema it already holds is refused.
+      const heldAs = [...byId].find(([, schema]) => schema === body.schema)?.[0];
+      if (body.id !== undefined && heldAs !== undefined && heldAs !== body.id)
+        return json(409, {
+          error_code: 42207,
+          message: `Schema already registered with id ${heldAs} instead of input id ${body.id}`,
+        });
+      // An explicit id it already uses is refused, even for the same schema.
+      if (body.id !== undefined && byId.has(body.id as number))
+        return json(409, {
+          error_code: 42207,
+          message: `Overwrite new schema with id ${body.id as number} is not permitted.`,
+        });
+      const id = (body.id as number | undefined) ?? heldAs ?? Math.max(0, ...byId.keys()) + 1;
       byId.set(id, body.schema as string);
       vs.push({
         id,
@@ -96,6 +108,25 @@ describe("id blocks", () => {
     expect((await copySchemas(b.client, a.client)).conflicts).toEqual([]);
     expect(await registerInBlock(a.client, "t-value", { schema: "v3" }, idBlock(0))).toBe(2);
     expect(a.subjects.get("t-value")!.map((v) => v.id)).toEqual([1, 1_000_001, 2]);
+  });
+
+  it("gives a schema already held under another subject the id it has there", async () => {
+    const a = registry();
+    const b = registry();
+    expect(await registerInBlock(a.client, "alerts-value", { schema: "shared" }, idBlock(0))).toBe(
+      1,
+    );
+    await copySchemas(a.client, b.client);
+    // The same schema under a new subject, in another region's block: still id 1,
+    // as the registry keeps one id per schema (it refuses another explicit id).
+    expect(await registerInBlock(b.client, "dlq-value", { schema: "shared" }, idBlock(1))).toBe(1);
+    expect(b.subjects.get("dlq-value")!.map((v) => [v.version, v.id])).toEqual([[1, 1]]);
+    // And in its own region too, with nothing else registered since.
+    expect(await registerInBlock(a.client, "dlq-value", { schema: "shared" }, idBlock(0))).toBe(1);
+    // A new schema still takes the next id in the block.
+    expect(await registerInBlock(b.client, "dlq-value", { schema: "new" }, idBlock(1))).toBe(
+      1_000_001,
+    );
   });
 
   it("refuses a schema the subject's compatibility level rejects", async () => {
