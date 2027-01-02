@@ -1,6 +1,9 @@
 # Reuse guide
 
-Status: 2027-01-02, package version 0.27.0 (0.27.0 fixes `copySchemas` for a
+Status: 2027-01-02, package version 0.28.0 (0.28.0 added `/tls-reload`:
+`watchTlsFiles` and `keepServerTlsCurrent` give a running TLS server a new key,
+certificate or CA when the files change (a Kubernetes Secret updated in place),
+for new connections, without a restart, from Ibn Majid; 0.27.0 fixes `copySchemas` for a
 schema the target already holds under another subject: it imports it by version
 alone, which keeps the id it has, where Redpanda refused the id again as an
 overwrite, from Ibn Majid; 0.26.0 fixed `registerInBlock` for a
@@ -185,6 +188,14 @@ Plans to change:
   arrive while a send is in flight go together in the next send, so a slow
   acknowledgement no longer holds up every request queued behind it. Any platform
   whose HTTP handlers each publish to Kafka should use it (al-Idrisi's ingest).
+- **Gateway certificates (2027-01-02):** built `/tls-reload` (0.28.0).
+  `keepServerTlsCurrent(server, { files, initial, contextOptions })` reads the
+  key, certificate and CA files every 10 s. When they change and make a usable set
+  (the key matches the certificate, every CA parses), it calls
+  `server.setSecureContext`: new connections get the new certificate, open ones
+  keep theirs, nothing restarts. A half-written set is reported and skipped. The
+  CA file can hold the old and new CA together during a CA rollover. Any platform
+  that terminates TLS itself can use it.
 
 ### Nizam al-Mulk (nizam-platform, pnpm, Bundler)
 
