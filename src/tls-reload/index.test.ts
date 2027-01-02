@@ -148,10 +148,25 @@ describe("watchTlsFiles", () => {
 });
 
 describe("keepServerTlsCurrent", () => {
-  function peer(port: number): Promise<{ socket: TLSSocket; subject: string }> {
+  // TLS 1.3 sends its session ticket after the handshake, hence the short wait.
+  function peer(
+    port: number,
+    session?: Buffer,
+  ): Promise<{ socket: TLSSocket; subject: string; session?: Buffer }> {
     return new Promise((resolve, reject) => {
-      const socket = connect({ port, host: "127.0.0.1", servername: "localhost", ca }, () =>
-        resolve({ socket, subject: socket.getPeerCertificate().subject.CN as string }),
+      let ticket: Buffer | undefined;
+      const socket = connect({ port, host: "127.0.0.1", servername: "localhost", ca, session });
+      socket.on("session", (t: Buffer) => (ticket = t));
+      socket.once("secureConnect", () =>
+        setTimeout(
+          () =>
+            resolve({
+              socket,
+              subject: socket.getPeerCertificate().subject?.CN as string,
+              session: ticket,
+            }),
+          50,
+        ),
       );
       socket.on("error", reject);
     });
@@ -188,5 +203,42 @@ describe("keepServerTlsCurrent", () => {
     expect(before.socket.getPeerCertificate().subject.CN).toBe("server-a");
     before.socket.destroy();
     after.socket.destroy();
+  });
+
+  it("makes clients with a session from before the change do a full handshake", async () => {
+    // Ticket keys given to the server (as replicas behind one load balancer share
+    // them) outlive setSecureContext, so a session from before a change resumes on
+    // the old certificate unless the keys change too.
+    const start = readTlsMaterialSync();
+    const ticketKeys = Buffer.alloc(48, 7);
+    for (const keepSessions of [true, false]) {
+      install("a");
+      server = createServer({ key: start.key, cert: start.cert, ticketKeys }, (s) => s.resume());
+      await new Promise<void>((r) => server!.listen(0, "127.0.0.1", r));
+      const port = (server.address() as { port: number }).port;
+      watcher = keepServerTlsCurrent(server, {
+        files: { key: files().key, cert: files().cert },
+        initial: { key: start.key, cert: start.cert },
+        intervalMs: 60_000,
+        keepSessions,
+      });
+      const first = await peer(port);
+      first.socket.destroy();
+      expect(first.session).toBeDefined();
+      install("b");
+      expect(await watcher.check()).toBe(true);
+      const after = await peer(port, first.session);
+      const reused = after.socket.isSessionReused();
+      after.socket.destroy();
+      if (keepSessions) {
+        expect(reused).toBe(true);
+      } else {
+        expect(reused).toBe(false);
+        expect(after.subject).toBe("server-b");
+      }
+      watcher.stop();
+      await new Promise((r) => server!.close(r));
+      server = undefined;
+    }
   });
 });

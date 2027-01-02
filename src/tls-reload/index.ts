@@ -6,7 +6,12 @@
  * CA parses, Node builds a context from them), hands the new set to `onChange`.
  * `keepServerTlsCurrent` does that for a Node TLS or HTTPS server with
  * `setSecureContext`: new connections get the new certificate, and open ones carry
- * on with the one they started with.
+ * on with the one they started with. It also gives the server new session ticket
+ * keys, so a client can't resume a session made before the change: ticket keys
+ * given to the server (`ticketKeys`, as replicas sharing them have) outlive
+ * `setSecureContext`, and a resumed session skips the certificates, so the client
+ * would still see the old certificate and the server wouldn't check the client's
+ * against a new CA.
  *
  * Made for Kubernetes Secret volumes, which the kubelet updates in place (all
  * files at once) a minute or so after the Secret changes, but it works for any
@@ -15,7 +20,7 @@
  * finishes picks it up. The CA file may hold more than one certificate, so during
  * a CA rollover it can trust the old CA and the new one together.
  */
-import { createHash, createPrivateKey, X509Certificate } from "node:crypto";
+import { createHash, createPrivateKey, randomBytes, X509Certificate } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createSecureContext } from "node:tls";
 
@@ -204,6 +209,12 @@ export interface KeepServerTlsCurrentOptions extends Omit<TlsWatchOptions, "onCh
   readonly contextOptions?: ContextOptions;
   /** After the server took the new set. */
   readonly onReload?: (info: CertificateInfo) => void;
+  /**
+   * Keep the server's ticket keys, so clients may resume sessions made before a
+   * change (default false: new keys, and every client makes a full handshake with
+   * the new set; replicas that share ticket keys then stop sharing them).
+   */
+  readonly keepSessions?: boolean;
 }
 
 /**
@@ -219,7 +230,11 @@ export function keepServerTlsCurrent(
   return watchTlsFiles({
     ...options,
     onChange: (material, info) => {
-      server.setSecureContext({ ...options.contextOptions, ...nodeMaterial(material) });
+      server.setSecureContext({
+        ...options.contextOptions,
+        ...nodeMaterial(material),
+        ...(options.keepSessions ? {} : { ticketKeys: randomBytes(48) }),
+      });
       options.onReload?.(info);
     },
   });
