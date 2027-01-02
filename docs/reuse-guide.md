@@ -1,6 +1,8 @@
 # Reuse guide
 
-Status: 2027-01-02, package version 0.28.0 (0.28.0 added `/tls-reload`:
+Status: 2027-01-02, package version 0.28.1 (0.28.1 gives the server new session
+ticket keys on each reload, so a session from before the change can't resume on the
+old certificate; `keepSessions` keeps them; 0.28.0 added `/tls-reload`:
 `watchTlsFiles` and `keepServerTlsCurrent` give a running TLS server a new key,
 certificate or CA when the files change (a Kubernetes Secret updated in place),
 for new connections, without a restart, from Ibn Majid; 0.27.0 fixes `copySchemas` for a
